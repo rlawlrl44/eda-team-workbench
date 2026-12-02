@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="우리들이 같은 데이터를 보며 관찰과 질문을 남기는 EDA 작업대">
+  <meta name="robots" content="noindex, nofollow">
+  <title>같이 보는 데이터 | EDA 작업대</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> EDA 작업대</a>
+      <nav aria-label="페이지 메뉴">
+        <a href="#explore">그래프</a>
+        <a href="#notes">팀 기록</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-main">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> 우리들의 EDA 실습</p>
+        <h1 id="page-title">같이 보는 데이터<span>.</span></h1>
+        <p class="intro-copy">같은 그래프에서 각자 발견한 점을 말해 보세요.<br class="desktop-break"> 오늘 함께 확인할 질문 하나를 골라 마무리해요.</p>
+        <div class="session-controls">
+          <label class="session-control">탐색일 <input type="date" id="session-date" aria-label="탐색일"></label>
+          <label class="session-control">오늘의 과제 <select id="session-task" aria-label="오늘의 과제"><option value="A">과제 A</option><option value="B">과제 B</option><option value="자유">자유주제</option></select></label>
+          <div class="task-manager" aria-label="과제 추가">
+            <input id="new-task-name" type="text" maxlength="40" placeholder="새 과제 이름">
+            <button type="button" class="text-button" id="add-task">과제 추가</button>
+          </div>
+        </div>
+        <p class="workspace-status" role="note">포트폴리오용 데모입니다. CSV와 기록은 이 브라우저에만 저장되며 팀 동기화는 연결되지 않습니다.</p>
+      </div>
+      <div class="session-card">
+        <h2>오늘의 탐색 순서</h2>
+        <ol class="steps">
+          <li><a href="#data"><span class="step-number">1</span><span><strong>데이터 확인</strong><small>한 행이 무엇을 뜻하는지 함께 짚어요.</small></span></a></li>
+          <li><a href="#explore"><span class="step-number">2</span><span><strong>그래프 읽기</strong><small>한 사람씩, 보이는 사실을 말해요.</small></span></a></li>
+          <li><a href="#notes"><span class="step-number">3</span><span><strong>질문 고르기</strong><small>기록을 모아 다음 질문 하나를 골라요.</small></span></a></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="data" class="card data-card" aria-labelledby="data-heading" tabindex="-1">
+      <div class="data-row">
+        <div class="data-main">
+          <span class="section-kicker">데이터</span>
+          <h2 id="data-heading">사업장 규모별 재해</h2>
+          <p class="data-meta" id="data-meta"></p>
+        </div>
+        <div class="data-actions">
+          <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+          <button type="button" class="button solid" id="upload-button" aria-describedby="csv-limit"><span class="upload-icon" aria-hidden="true"></span>CSV 불러오기</button>
+          <span id="csv-limit">CSV 최대 100MB</span>
+        </div>
+      </div>
+      <p id="data-status" class="feedback" role="status" hidden></p>
+      <div class="data-support">
+        <p id="workspace-status" class="workspace-status" role="status">파일과 그래프 설정은 탐색일과 과제별로 이 브라우저에 저장돼요.</p>
+        <a class="user-guide-link" href="#user-guide">사용 설명서</a>
+      </div>
+      <details class="data-preview" id="data-preview">
+        <summary>데이터 미리보기</summary>
+        <p id="data-context"></p>
+        <div class="table-scroll" id="data-table"></div>
+      </details>
+      <details class="data-preview column-guide-panel" id="column-guide">
+        <summary>컬럼 정의표</summary>
+        <p id="column-guide-status" class="feedback" role="status" hidden></p>
+        <div id="column-guide-results" hidden>
+          <div class="table-scroll" id="column-guide-table"></div>
+          <p>예시는 결측을 뺀 서로 다른 값 최대 3개예요. 결측값은 빈칸과 결측 표기를 합쳐 세어요.</p>
+          <p id="column-guide-count-note" hidden>고유값 수의 ‘이상’은 확인된 최소 개수예요.</p>
+          <details class="column-guide-editor" id="column-guide-definitions">
+            <summary>의미·단위·기준 보기</summary>
+            <div class="table-scroll" id="column-definition-table"></div>
+            <details id="column-guide-editor">
+              <summary>의미·단위·기준 편집</summary>
+              <form id="column-guide-form">
+                <div class="controls column-guide-controls">
+                  <label for="column-guide-column">컬럼 <select id="column-guide-column"></select></label>
+                  <label for="column-guide-meaning">의미 <input id="column-guide-meaning" type="text" maxlength="140"></label>
+                  <label for="column-guide-unit">단위 <input id="column-guide-unit" type="text" maxlength="40"></label>
+                  <label for="column-guide-rule">기준 <input id="column-guide-rule" type="text" maxlength="180"></label>
+                </div>
+                <button type="submit" class="button neutral">정의표에 적용</button>
+                <p id="column-guide-save-status" class="feedback" role="status" hidden></p>
+              </form>
+            </details>
+          </details>
+        </div>
+      </details>
+      <details class="data-preview quality-panel" id="data-quality">
+        <summary>결측값·의심 값 확인</summary>
+        <p id="quality-status" class="feedback" role="status" hidden></p>
+        <div id="quality-results" hidden>
+          <h3>열별 결측값</h3>
+          <p id="quality-overview" class="quality-overview"></p>
+          <p><code>isna().sum()</code>처럼 열마다 빈칸과 결측 표기(<code>NULL</code>, <code>NA</code>, <code>N/A</code>, <code>NaN</code>, <code>-</code>)를 합산해요. <code>미상</code>, <code>unknown</code> 같은 값은 미상 표기로 따로 보여요.</p>
+          <div class="table-scroll" id="quality-summary-table"></div>
+
+          <div id="quality-details" class="quality-details" hidden>
+            <h3>실제 값과 위치</h3>
+            <div class="controls quality-controls">
+              <label for="quality-column">확인할 열 <select id="quality-column"></select></label>
+              <label for="quality-filter">확인할 유형
+                <select id="quality-filter">
+                  <option value="all">모든 유형</option>
+                  <option value="missing">결측값 전체</option>
+                  <option value="blank">빈칸</option>
+                  <option value="marker">결측 표기</option>
+                  <option value="unknown">미상 표기</option>
+                  <option value="suspect">숫자 형식 의심</option>
+                </select>
+              </label>
+            </div>
+            <p id="quality-detail-status" class="feedback" role="status" hidden></p>
+            <div class="table-scroll" id="quality-value-table"></div>
+            <div class="table-pages" id="quality-pages" hidden>
+              <span id="quality-page-label" aria-live="polite"></span>
+              <button type="button" class="text-button" id="quality-prev">이전 결과</button>
+              <button type="button" class="text-button" id="quality-next">다음 결과</button>
+            </div>
+            <p>데이터 행 번호는 열 이름과 모든 칸이 빈 행을 뺀 뒤의 순서예요. 그래프의 <strong>데이터 행 고르기</strong>와 같은 번호를 사용해요.</p>
+          </div>
+          <p class="quality-rule">숫자 형식 의심은 빈칸과 결측·미상 표기를 뺀 값 중 80% 이상이 숫자이고 숫자가 두 개 이상인 열에 섞인 문자예요. 원래 값을 확인할 때 참고하세요.</p>
+        </div>
+      </details>
+    </section>
+
+    <div class="work-grid">
+      <section class="card explore-card" id="explore" aria-labelledby="explore-heading">
+        <div class="section-head">
+          <div><span class="section-kicker">탐색</span><h2 id="explore-heading">그래프로 읽기</h2></div>
+          <div class="segmented" role="group" aria-label="그래프 종류">
+            <button type="button" id="group-tab" aria-pressed="true">그룹 비교</button>
+            <button type="button" id="distribution-tab" aria-pressed="false">변수 분포</button>
+            <button type="button" id="builder-tab" aria-pressed="false">직접 만들기</button>
+          </div>
+        </div>
+
+        <div class="controls" id="group-controls">
+          <label for="group-col">그룹 <select id="group-col"></select></label>
+          <label for="value-col">비교할 값 <select id="value-col"></select></label>
+        </div>
+        <div class="controls" id="distribution-controls" hidden>
+          <label for="distribution-col">살펴볼 변수 <select id="distribution-col"></select></label>
+        </div>
+        <div id="builder-controls" hidden>
+          <div class="builder-controls controls">
+            <label for="builder-kind">그래프 종류
+              <select id="builder-kind">
+                <option value="bar">막대그래프</option>
+                <option value="scatter">산점도</option>
+                <option value="box">박스플롯</option>
+                <option value="pareto">파레토 차트</option>
+                <option value="line">라인 차트</option>
+                <option value="histogram">히스토그램</option>
+                <option value="heatmap">히트맵</option>
+                <option value="treemap">트리맵</option>
+              </select>
+            </label>
+            <label for="builder-aggregation" id="builder-aggregation-control">집계 방식
+              <select id="builder-aggregation">
+                <option value="sum">합계</option>
+                <option value="mean">평균</option>
+              </select>
+            </label>
+            <label for="builder-bins" id="builder-bins-control" hidden>구간 개수
+              <select id="builder-bins">
+                <option value="0">자동</option>
+                <option value="5">5개</option>
+                <option value="10">10개</option>
+                <option value="20">20개</option>
+                <option value="30">30개</option>
+              </select>
+            </label>
+            <label for="builder-x"><span id="builder-x-label">열 (가로축)</span><select id="builder-x"></select></label>
+            <label for="builder-y" id="builder-y-control"><span id="builder-y-label">행 (세로축)</span><select id="builder-y"></select></label>
+            <label for="builder-metric" id="builder-metric-control" hidden>색상 값 <select id="builder-metric"></select></label>
+          </div>
+          <details class="row-picker" id="row-picker">
+            <summary>데이터 행 고르기 <span id="row-summary" aria-live="polite"></span></summary>
+            <div class="row-picker-actions" aria-label="데이터 행 선택">
+              <button type="button" class="button neutral" id="select-all-rows">전체 선택</button>
+              <button type="button" class="button neutral" id="clear-all-rows">전체 해제</button>
+            </div>
+            <p class="row-picker-help">체크한 행만 그래프 계산에 사용해요.</p>
+            <div class="table-scroll" id="row-picker-table" tabindex="0"></div>
+            <div class="table-pages" id="row-picker-pages">
+              <span id="row-page-label"></span>
+              <button type="button" class="text-button" id="previous-rows">이전 행</button>
+              <button type="button" class="text-button" id="next-rows">다음 행</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="chart-area" aria-live="polite">
+          <div class="chart-head">
+            <h3 id="chart-title"></h3>
+            <p id="chart-caption"></p>
+          </div>
+          <div id="chart"></div>
+          <p id="chart-coverage" class="chart-coverage" hidden></p>
+        </div>
+        <details class="chart-values" id="chart-values">
+          <summary>그래프 값 표로 보기</summary>
+          <div class="table-scroll" id="chart-table"></div>
+        </details>
+
+        <aside id="denominator-guide" class="denominator-guide" aria-labelledby="guide-heading">
+          <span class="guide-icon" aria-hidden="true">÷</span>
+          <div class="guide-body">
+            <h3 id="guide-heading">분모를 바꾸면 어떻게 보일까요?</h3>
+            <p id="guide-intro">재해가 많이 집계된 그룹에는 사업장이나 근로자가 더 많을 수 있어요. 같은 기간과 범위의 분모로 1,000곳당 또는 1,000명당 재해 건수를 비교해 보세요.</p>
+            <div class="metric-actions" id="example-metrics" role="group" aria-label="분모 선택">
+              <button type="button" data-metric="" aria-pressed="true">합계</button>
+              <button type="button" data-metric="사업장 수" aria-pressed="false">사업장 1,000곳당</button>
+              <button type="button" data-metric="근로자 수" aria-pressed="false">근로자 1,000명당</button>
+            </div>
+            <label class="denominator-select" id="custom-metrics" for="denom-col" hidden>분모 열 <select id="denom-col"></select></label>
+            <p class="guide-detail" id="guide-detail"></p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="card notes-card" id="notes" aria-labelledby="notes-heading">
+        <div class="section-head notes-head">
+          <div><span class="section-kicker">기록</span><h2 id="notes-heading">팀 탐색 노트</h2></div>
+          <span class="note-count" id="note-count">0개 기록</span>
+        </div>
+        <p class="notes-intro">팀원이 이름이나 닉네임으로 관찰과 질문을 남기고, 좋은 의견에 좋아요를 눌러요.</p>
+        <form id="note-form">
+          <label class="note-field member-name-field" for="member-name">작성자 이름 또는 닉네임
+            <input id="member-name" name="member" type="text" maxlength="30" required placeholder="예: 결측치탐정, 패턴수집가">
+            <small>실명·학번·연락처 대신 수업용 닉네임을 사용해 주세요.</small>
+          </label>
+          <label class="note-field" for="observation">관찰한 사실
+            <textarea id="observation" rows="2" required maxlength="500" placeholder="예: 5인 미만 사업장의 재해 합계가 가장 많다."></textarea>
+          </label>
+          <label class="note-field" for="question">다음 질문
+            <textarea id="question" rows="2" required maxlength="500" placeholder="예: 근로자 1,000명당으로 바꾸면 순위가 달라질까?"></textarea>
+          </label>
+          <div class="note-form-actions">
+            <button type="submit" class="button solid" id="save-note">기록 저장</button>
+            <button type="button" class="button neutral" id="cancel-edit" hidden>수정 취소</button>
+          </div>
+        </form>
+        <p class="feedback" id="note-status" role="status" hidden></p>
+
+        <div class="saved-notes">
+          <div class="saved-head"><h3>오늘의 기록</h3><button type="button" class="text-button" id="export-notes" disabled>내보내기</button></div>
+          <div id="chosen-question" class="chosen-question" hidden></div>
+          <div id="note-list"></div>
+          <p class="storage-info">한 화면에서 함께 사용해요. 기록은 이 브라우저에 저장돼요.</p>
+        </div>
+      </section>
+    </div>
+    <section class="card user-guide" id="user-guide" aria-labelledby="user-guide-title" tabindex="-1">
+      <h2 id="user-guide-title">사용 설명서</h2>
+      <p class="user-guide-definition"><strong>결측값</strong>은 값이 비어 있거나, 데이터에 값이 없다고 표시한 경우를 말해요.</p>
+
+      <div class="user-guide-grid">
+        <div class="user-guide-topic">
+          <h3>CSV 미리보기</h3>
+          <ul>
+            <li><strong>빈칸은 <code>—</code>로 표시</strong>해요. <code>NULL</code>이나 <code>NA</code>처럼 글자로 적힌 값은 그대로 보여요.</li>
+            <li>셀 앞뒤 공백을 정리하고 모든 칸이 빈 행은 건너뛰어요.</li>
+            <li>결측값을 0이나 평균으로 채우거나 중복 행을 지우는 전처리는 자동으로 하지 않아요.</li>
+          </ul>
+        </div>
+
+        <div class="user-guide-topic">
+          <h3>그래프와 집계</h3>
+          <ul>
+            <li><strong>숫자형 열</strong>은 숫자가 하나 이상 있고, 빈칸과 <code>NULL</code>, <code>NA</code>, <code>N/A</code>, <code>NaN</code>, <code>-</code>를 제외한 나머지 값이 모두 숫자로 읽히는 열이에요. 합계와 평균은 숫자 값만 사용해요.</li>
+            <li><strong>범주형 열</strong>은 지역이나 사업장 규모처럼 값을 항목별로 나눠 보는 데 쓰여요. 빈칸은 그룹 집계에서 빠지고, 글자로 적힌 <code>NULL</code>은 하나의 항목으로 집계될 수 있어요.</li>
+            <li><strong>데이터 행 개수</strong>를 고르면 다른 열에 빈칸이 있어도 그룹 열에 값이 있는 행을 세어요.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="user-guide-example">
+        <h3>평균 계산 예시</h3>
+        <p>한 열에 <code>10</code>, 빈칸, <code>NULL</code>, <code>20</code>이 있으면 숫자 두 개로 평균을 계산해요. <strong>(10 + 20) ÷ 2 = 15</strong>예요.</p>
+      </div>
+      <div class="user-guide-quality">
+        <h3 id="user-guide-quality-heading">결측값과 의심 값 구분 기준</h3>
+        <table aria-labelledby="user-guide-quality-heading">
+          <thead><tr><th scope="col">구분</th><th scope="col">세는 기준</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">빈칸</th><td>셀 앞뒤 공백을 정리한 뒤 값이 비어 있어요.</td></tr>
+            <tr><th scope="row">결측 표기</th><td>셀 전체가 <code>NULL</code>, <code>NA</code>, <code>N/A</code>, <code>NaN</code>, <code>-</code> 중 하나와 일치해요. 영문 대소문자는 구분하지 않아요.</td></tr>
+            <tr><th scope="row">미상 표기</th><td><code>미상</code>, <code>알 수 없음</code>, <code>unknown</code>처럼 정해 둔 표현과 셀 전체가 일치하면 따로 세어요.</td></tr>
+            <tr><th scope="row">숫자 형식 의심</th><td>빈칸·결측·미상 표기를 뺀 뒤, <strong>숫자가 2개 이상이고 비율이 80% 이상</strong>인 열에 섞인 문자 값을 표시해요.</td></tr>
+          </tbody>
+        </table>
+        <p><strong>결측값 합계는 빈칸과 결측 표기를 더한 셀 수</strong>예요. 한 행에서 두 칸이 비어 있으면 2개로 세어요.</p>
+        <p>숫자 8개와 <code>2025년</code>, <code>미등록</code>이 있는 열은 <strong>8 ÷ 10 = 80%</strong>라서 문자 두 셀이 검토 후보가 돼요. 숫자와 문자가 섞인 정상 식별번호도 후보에 포함될 수 있어요.</p>
+        <p>데이터 영역의 <strong>결측값·의심 값 확인 → 실제 값과 위치</strong>에서 열과 유형을 선택하면 값과 행 번호를 볼 수 있어요.</p>
+      </div>
+
+      <details class="user-guide-extra">
+        <summary>분모를 사용한 그룹 비교</summary>
+        <p>사업장 1,000곳당 재해 건수는 <strong>재해 건수 합계 ÷ 사업장 수 합계 × 1,000</strong>으로 계산해요. 같은 기간과 범위의 건수와 분모를 사용하세요.</p>
+        <p>비교값이 비어 있거나 분모가 비어 있거나 0 이하인 행이 하나라도 있으면, 해당 그룹은 그래프에서 빠지고 값 표에 <strong>계산 불가</strong>로 표시돼요.</p>
+      </details>
+      <details class="user-guide-extra" id="sample-data-options">
+        <summary>예시 데이터</summary>
+        <p>불러오면 현재 탐색일과 과제의 데이터와 그래프 변수 설정이 예시 기준으로 바뀌어요.</p>
+        <button type="button" class="text-button" id="example-button">예시 데이터 불러오기</button>
+      </details>
+    </section>
+    <footer><span>CSV는 이 브라우저에 저장돼요. 팀 탐색 노트는 텍스트 파일로 내보낼 수 있어요.</span><span>© 2026 chelsea.xixi. All rights reserved.</span></footer>
+  </main>
+</body>
+</html>

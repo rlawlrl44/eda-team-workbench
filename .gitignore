@@ -1,0 +1,12 @@
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.openai/
+.wrangler/
+node_modules/
+*.csv
+*.sqlite*
+*.db
+*.log
+.DS_Store
