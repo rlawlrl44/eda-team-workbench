@@ -43,3 +43,19 @@ test("프런트엔드 모듈에는 서버 요청이 없음", () => {
     assert.doesNotMatch(contents, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/i);
   }
 });
+
+test("가상 CSV에서 중복 위치와 보고서 수치를 확인", async () => {
+  const { inspectDuplicates, findDuplicateGroups, inspectQuality } = await import("../frontend/quality.mjs");
+  const { buildEdaReport, createReportDocx } = await import("../frontend/report.mjs");
+  const f = new File(["지역,장비,검사일,건수\n서울,승강기,2026-11-01,12\n서울,승강기,2026-11-01,12\n부산,승강기,2026-11-02,\n인천,리프트,2026-11-03,3\n"], "예제.csv");
+  const data = await openCsv(f);
+  const duplicates = inspectDuplicates(data);
+  assert.equal(duplicates.summary.redundantRowCount, 1);
+  assert.deepEqual(findDuplicateGroups(data, duplicates).matches[0].rows, [1, 2]);
+  const { profileColumns } = await import("../frontend/column-profile.mjs");
+  const report = await buildEdaReport({ ...data, readRows: (start, end) => data.rows.slice(start, end),
+    columnProfiles: () => profileColumns(data), inspectQuality: () => inspectQuality(data), inspectDuplicates: () => duplicates.summary });
+  assert.match(JSON.stringify(report), /25%/);
+  const raw = new Uint8Array(await createReportDocx(report).arrayBuffer());
+  assert.deepEqual([...raw.slice(0, 4)], [80, 75, 3, 4]);
+});

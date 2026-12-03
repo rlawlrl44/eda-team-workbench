@@ -1,9 +1,11 @@
+import { buildEdaReport, downloadReportDocx, printReportPdf } from "./report.mjs?v=1.2.1";
+import { xlsxToCsv } from "./xlsx.mjs?v=1.2.1";
 import { accident, workplaces, workers } from "./data.mjs";
-import { exampleDataset, startCsv } from "./dataset.mjs";
+import { exampleDataset, startCsv } from "./dataset.mjs?v=1.2.1";
 import { format } from "./format.mjs";
 import { setupChartBuilder } from "./builder.mjs";
-import { setupDataQuality } from "./quality-view.mjs";
-import { setupColumnGuide } from "./column-guide.mjs";
+import { setupDataQuality } from "./quality-view.mjs?v=1.2.1";
+import { setupColumnGuide } from "./column-guide.mjs?v=1.2.1";
 import { readWorkspace, writeWorkspace } from "./workspace.mjs";
 
 const get = id => document.getElementById(id);
@@ -33,6 +35,8 @@ let chartRequest = 0;
 let workspaceRequest = 0;
 let workspaceReady = false;
 let workspaceFile = null;
+let fileOperation = 0;
+let reportInProgress = false;
 let workspaceSourceId = null;
 let workspaceFingerprint = "";
 
@@ -135,7 +139,7 @@ function useDataset(data, view = {}) {
   setOptions(distributionCol, data.columns, view.distribution ?? (data.example ? accident : numeric[0]));
   get("data-heading").textContent = data.name;
   get("data-meta").textContent = [
-    data.example ? "가상 예시" : "불러온 CSV",
+    data.example ? "가상 예시" : "불러온 데이터",
     `${format(data.rowCount)}행`,
     `${format(data.columns.length)}개 변수`,
   ].join(" · ");
@@ -350,7 +354,7 @@ async function persistWorkspace(replaceFile = false) {
     if (uncommitted.get(key) !== record) return;
     uncommitted.delete(key);
     if (activeSession === key) {
-      const message = replaceFile && record.file ? "이 과제에 CSV와 그래프 설정을 저장했어요." : defaultWorkspaceStatus;
+      const message = replaceFile && record.file ? "이 과제에 데이터와 그래프 설정을 저장했어요." : defaultWorkspaceStatus;
       updateStatus(workspaceStatus, message);
     }
   } catch (error) {
@@ -416,15 +420,21 @@ async function loadWorkspaceCsv(file, message) {
   return null;
 }
 
+function updateDataActions() {
+  get("export-report-pdf").disabled = !workspaceReady || !dataset || reportInProgress;
+  get("export-report-docx").disabled = !workspaceReady || !dataset || reportInProgress;
+}
 function setWorkspaceReady(ready) {
   workspaceReady = ready;
   get("explore").inert = !ready;
   get("upload-button").disabled = !ready;
   get("example-button").disabled = !ready;
+  updateDataActions();
 }
 
 async function restoreWorkspace(key) {
   const request = ++workspaceRequest;
+  ++fileOperation;
   stopUpload();
   setWorkspaceReady(false);
   dataset?.close();
@@ -459,11 +469,11 @@ async function restoreWorkspace(key) {
   let restoredData;
   if (record?.file) {
     try {
-      restoredData = await loadWorkspaceCsv(record.file, "저장한 CSV를 불러오고 있어요.");
+      restoredData = await loadWorkspaceCsv(record.file, "저장한 데이터를 불러오고 있어요.");
     } catch {
       if (request !== workspaceRequest) return;
       record = null;
-      updateStatus(dataStatus, "저장된 CSV를 읽지 못했어요. CSV를 다시 불러오면 이 과제를 이어갈 수 있어요.", true);
+      updateStatus(dataStatus, "저장된 데이터를 읽지 못했어요. 파일을 다시 불러와 주세요.", true);
     }
     if (request !== workspaceRequest) {
       restoredData?.close();
@@ -477,7 +487,7 @@ async function restoreWorkspace(key) {
   workspaceFingerprint = JSON.stringify(captureView());
   setWorkspaceReady(true);
   if (record) {
-    updateStatus(dataStatus, record.file ? "저장한 CSV와 그래프 설정을 불러왔어요." : "저장한 그래프 설정을 불러왔어요.");
+    updateStatus(dataStatus, record.file ? "저장한 데이터와 그래프 설정을 불러왔어요." : "저장한 그래프 설정을 불러왔어요.");
     if (uncommitted.get(key) === record) {
       updateStatus(workspaceStatus, "이 페이지에 남아 있는 작업을 불러왔어요. 브라우저 저장이 완료되지 않았을 수 있어요.");
     }
@@ -485,10 +495,12 @@ async function restoreWorkspace(key) {
 }
 
 get("example-button").addEventListener("click", () => {
+  ++fileOperation;
   stopUpload();
   workspaceFile = null;
   workspaceSourceId = null;
   useDataset(exampleDataset(), { mode: mode === "builder" ? mode : "group", builder: { kind: builder.getState().kind } });
+  updateDataActions();
   updateStatus(dataStatus, "가상 예시 데이터를 불러왔어요.");
   persistWorkspace(true);
   get("sample-data-options").open = false;
@@ -501,31 +513,67 @@ fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];
   if (!file || !workspaceReady) return;
   const request = workspaceRequest;
+  const operation = ++fileOperation;
   stopUpload();
-  if (file.size > 100 * 1024 * 1024) {
-    updateStatus(dataStatus, "CSV 파일은 최대 100MB까지 불러올 수 있어요.", true);
+  const isXlsx = /\.xlsx$/i.test(file.name);
+  if (!isXlsx && !/\.csv$/i.test(file.name)) {
+    updateStatus(dataStatus, "CSV 또는 XLSX 파일을 선택해 주세요.", true);
+    return;
+  }
+  const maxMb = isXlsx ? 15 : 100;
+  if (file.size > maxMb * 1024 * 1024) {
+    updateStatus(dataStatus, `${isXlsx ? "XLSX" : "CSV"} 파일은 최대 ${maxMb}MB까지 불러올 수 있어요.`, true);
     return;
   }
   try {
-    const data = await loadWorkspaceCsv(file, "CSV를 읽고 있어요.");
+    if (isXlsx) updateStatus(dataStatus, "XLSX의 첫 워크시트를 읽고 있어요.");
+    const parsedFile = isXlsx ? await xlsxToCsv(file) : file;
+    if (operation !== fileOperation || request !== workspaceRequest) return;
+    const data = await loadWorkspaceCsv(parsedFile, "표 데이터를 읽고 있어요.");
     if (!data) return;
-    if (request !== workspaceRequest) {
-      data.close();
-      return;
-    }
-    workspaceFile = file;
+    if (operation !== fileOperation || request !== workspaceRequest) return data.close();
+    workspaceFile = parsedFile;
     workspaceSourceId = crypto.randomUUID();
     useDataset(data, {
       mode,
       builder: { kind: builder.getState().kind },
       columnGuide: { open: columnGuide.getState().open },
     });
-    updateStatus(dataStatus, "CSV를 불러왔어요.");
+    updateDataActions();
+    updateStatus(dataStatus, isXlsx ? "XLSX의 첫 워크시트를 불러왔어요." : "CSV를 불러왔어요.");
     persistWorkspace(true);
   } catch (error) {
-    if (request === workspaceRequest) updateStatus(dataStatus, error.message, true);
+    if (operation === fileOperation && request === workspaceRequest) updateStatus(dataStatus, error.message, true);
   }
 });
+
+for (const kind of ["pdf", "docx"]) {
+  get(`export-report-${kind}`).addEventListener("click", async () => {
+    if (!dataset || reportInProgress) return;
+    const popup = kind === "pdf" ? window.open("", "_blank") : null;
+    if (kind === "pdf" && !popup) {
+      updateStatus(get("report-status"), "팝업을 허용한 뒤 다시 누르거나 Word를 선택해 주세요.", true);
+      return;
+    }
+    if (popup) popup.document.body.textContent = "보고서를 만들고 있어요.";
+    const source = dataset;
+    reportInProgress = true;
+    updateDataActions();
+    updateStatus(get("report-status"), "요약과 해석을 정리하고 있어요.");
+    try {
+      const report = await buildEdaReport(source);
+      if (kind === "pdf") await printReportPdf(report, popup);
+      else await downloadReportDocx(report);
+      updateStatus(get("report-status"), kind === "pdf" ? "인쇄 창에서 PDF로 저장을 선택해 주세요." : "Word 보고서를 다운로드했어요.");
+    } catch (error) {
+      popup?.close();
+      updateStatus(get("report-status"), `보고서를 만들지 못했어요. ${error.message || ""}`, true);
+    } finally {
+      reportInProgress = false;
+      updateDataActions();
+    }
+  });
+}
 
 const sessionDate = get("session-date");
 const sessionTask = get("session-task");
@@ -683,7 +731,7 @@ form.addEventListener("submit", event => {
   const followup = question.value.trim();
   const member = getMember();
   if (!member || !fact || !followup) {
-    updateStatus(noteStatus, "작성자 이름, 관찰한 사실과 다음 질문을 모두 적어 주세요.", true);
+    updateStatus(noteStatus, "작성자 닉네임, 관찰한 사실과 다음 질문을 모두 적어 주세요.", true);
     (!member ? get("member-name") : fact ? question : observation).focus();
     return;
   }

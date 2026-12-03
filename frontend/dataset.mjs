@@ -1,11 +1,12 @@
 import { analyze } from "./analysis.mjs";
 import { numericColumns, sampleData } from "./data.mjs";
-import { findQualityRows, inspectQuality } from "./quality.mjs";
+import { findDuplicateGroups, findQualityRows, inspectDuplicates, inspectQuality } from "./quality.mjs?v=1.2.1";
 import { profileColumns } from "./column-profile.mjs";
 
 export function exampleDataset() {
   const data = { ...sampleData, numeric: numericColumns(sampleData) };
   let report;
+  let duplicateReport;
   let profiles;
   const quality = () => report ??= inspectQuality(data);
   return {
@@ -16,6 +17,11 @@ export function exampleDataset() {
     async columnProfiles() { return profiles ??= profileColumns(data); },
     async inspectQuality() { return quality(); },
     async qualityRows(query) { return findQualityRows(data, quality(), query); },
+    async inspectDuplicates() {
+      const report = duplicateReport ??= inspectDuplicates(data);
+      return { ...report.summary, first: findDuplicateGroups(data, report, { start: 0, limit: 50 }).matches };
+    },
+    async duplicateRows(query) { return findDuplicateGroups(data, duplicateReport ??= inspectDuplicates(data), query); },
     async chart(settings) {
       const result = analyze(data, settings);
       if (result.table) result.table.first = result.table.read(0, 100);
@@ -30,7 +36,7 @@ function cancelled() {
 }
 
 export function startCsv(file, onProgress) {
-  const worker = new Worker(new URL("./dataset-worker.mjs", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./dataset-worker.mjs?v=1.2.1", import.meta.url), { type: "module" });
   const pending = new Map();
   let sequence = 0;
   let closed = false;
@@ -105,6 +111,8 @@ export function startCsv(file, onProgress) {
     columnProfiles: () => request("column-profiles"),
     inspectQuality: () => request("quality"),
     qualityRows: query => request("quality-rows", query),
+    inspectDuplicates: () => request("duplicates"),
+    duplicateRows: query => request("duplicate-rows", query),
     close,
   }));
   return { ready, close };

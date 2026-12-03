@@ -55,3 +55,47 @@ export function findQualityRows(data, report, { column, filter, start, limit }) 
   }
   return { matches, next: matches.at(-1)?.row ?? start };
 }
+
+function rowKey(row) {
+  return JSON.stringify(row);
+}
+
+export function inspectDuplicates(data) {
+  const found = new Map();
+  for (const [index, row] of data.rows.entries()) {
+    const key = rowKey(row);
+    const group = found.get(key);
+    if (group === undefined) found.set(key, index);
+    else if (typeof group === "number") found.set(key, { firstIndex: group, rows: [group + 1, index + 1] });
+    else group.rows.push(index + 1);
+  }
+  const groups = [];
+  for (const group of found.values()) if (typeof group === "object") groups.push(group);
+  return {
+    groups,
+    summary: {
+      groupCount: groups.length,
+      duplicatedRowCount: groups.reduce((sum, group) => sum + group.rows.length, 0),
+      redundantRowCount: groups.reduce((sum, group) => sum + group.rows.length - 1, 0),
+    },
+  };
+}
+
+export function findDuplicateGroups(data, report, { start = 0, limit = 50 } = {}) {
+  const matches = report.groups.slice(start, start + limit).map((group, offset) => {
+    const [values = []] = data.rows.slice(group.firstIndex, group.firstIndex + 1);
+    let preview = data.columns.map((name, index) => `${name}: ${String(values[index] ?? "")}`).join(" · ");
+    const shortened = preview.length > 500;
+    if (shortened) preview = preview.slice(0, 500) + "…";
+    const rowsOmitted = Math.max(0, group.rows.length - 50);
+    return {
+      group: start + offset + 1,
+      rows: group.rows.slice(0, 50),
+      rowsOmitted,
+      count: group.rows.length,
+      preview,
+      shortened,
+    };
+  });
+  return { matches, total: report.summary.groupCount };
+}

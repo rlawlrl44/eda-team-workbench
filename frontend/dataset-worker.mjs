@@ -1,11 +1,12 @@
 import { analyze } from "./analysis.mjs";
 import { openCsv } from "./csv.mjs";
-import { findQualityRows, inspectQuality } from "./quality.mjs";
+import { findDuplicateGroups, findQualityRows, inspectDuplicates, inspectQuality } from "./quality.mjs?v=1.2.1";
 import { profileColumns } from "./column-profile.mjs";
 
 let dataset;
 let activeTable;
 let qualityReport;
+let duplicateReport;
 let profiles;
 
 self.addEventListener("message", async ({ data: message }) => {
@@ -31,6 +32,12 @@ self.addEventListener("message", async ({ data: message }) => {
     } else if (type === "quality-rows") {
       qualityReport ??= inspectQuality(dataset);
       value = findQualityRows(dataset, qualityReport, payload);
+    } else if (type === "duplicates") {
+      duplicateReport ??= inspectDuplicates(dataset);
+      value = { ...duplicateReport.summary, first: findDuplicateGroups(dataset, duplicateReport, { start: 0, limit: 50 }).matches };
+    } else if (type === "duplicate-rows") {
+      duplicateReport ??= inspectDuplicates(dataset);
+      value = findDuplicateGroups(dataset, duplicateReport, payload);
     } else if (type === "chart") {
       const { table, ...result } = analyze(dataset, payload);
       activeTable = table ? { id, table } : undefined;

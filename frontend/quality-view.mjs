@@ -1,4 +1,4 @@
-import { countFindings } from "./quality.mjs";
+import { countFindings } from "./quality.mjs?v=1.2.1";
 
 const typeLabels = { blank: "빈칸", marker: "결측 표기", unknown: "미상 표기", suspect: "숫자 형식 의심" };
 const pageSize = 50;
@@ -14,22 +14,116 @@ export function setupDataQuality({ get, format, updateStatus, setOptions, render
   const pageLabel = get("quality-page-label");
   const previous = get("quality-prev");
   const next = get("quality-next");
+  const duplicatePanel = get("duplicate-rows");
+  const duplicateStatus = get("duplicate-status");
+  const duplicateResults = get("duplicate-results");
+  const duplicateTable = get("duplicate-table");
+  const duplicatePages = get("duplicate-pages");
+  const duplicatePageLabel = get("duplicate-page-label");
+  const duplicatePrevious = get("duplicate-prev");
+  const duplicateNext = get("duplicate-next");
   let dataset;
   let report;
   let loading;
   let requestNumber = 0;
+  let duplicateRequestNumber = 0;
   let starts = [0];
   let page = 0;
+  let duplicateSummary;
+  let duplicateLoading;
+  let duplicatePage = 0;
 
   function setDataset(source) {
     dataset = source;
     report = undefined;
     loading = undefined;
     requestNumber++;
+    duplicateRequestNumber++;
     results.hidden = true;
+    duplicateSummary = undefined;
+    duplicateLoading = undefined;
+    duplicatePage = 0;
+    duplicateResults.hidden = true;
+    duplicatePages.hidden = true;
+    duplicateTable.replaceChildren();
+    updateStatus(duplicateStatus, "");
     panel.removeAttribute("aria-busy");
+    duplicatePanel.removeAttribute("aria-busy");
     updateStatus(status, "");
     if (panel.open) loadReport();
+    if (duplicatePanel.open) loadDuplicates();
+  }
+
+  async function loadDuplicates() {
+    if (!dataset || duplicateSummary || duplicateLoading) return;
+    const source = dataset;
+    const job = Promise.resolve().then(() => source.inspectDuplicates());
+    duplicateLoading = job;
+    duplicatePanel.setAttribute("aria-busy", "true");
+    updateStatus(duplicateStatus, "파일 전체에서 완전히 같은 행을 찾고 있어요.");
+    try {
+      const found = await job;
+      if (duplicateLoading !== job) return;
+      duplicateSummary = found;
+      get("duplicate-overview").textContent = found.groupCount
+        ? `중복 그룹 ${format(found.groupCount)}개 · 중복된 전체 행 ${format(found.duplicatedRowCount)}개 · 첫 행을 남기면 정리 가능한 추가 행 ${format(found.redundantRowCount)}개`
+        : `데이터 ${format(source.rowCount)}행에서 완전히 같은 행을 찾지 못했어요.`;
+      duplicateResults.hidden = false;
+      updateStatus(duplicateStatus, "");
+      if (found.groupCount) {
+        try {
+          paintDuplicatePage({ matches: found.first, total: found.groupCount }, 0);
+        } catch {
+          duplicatePages.hidden = true;
+          duplicateTable.replaceChildren();
+          updateStatus(duplicateStatus, "중복 개수는 확인했어요. 행 위치는 표시하지 않아요.");
+        }
+      }
+    } catch {
+      if (duplicateLoading === job) updateStatus(duplicateStatus, "중복행을 확인하지 못했어요. 이 영역을 닫았다가 다시 열어 주세요.", true);
+    } finally {
+      if (duplicateLoading === job) {
+        duplicateLoading = undefined;
+        duplicatePanel.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  function paintDuplicatePage(answer, start) {
+    const rows = answer.matches.map(item => [
+      format(item.group),
+      item.rows.map(row => format(row)).join(", ") + (item.rowsOmitted ? ` 외 ${format(item.rowsOmitted)}개` : ""),
+      format(item.count),
+      item.preview,
+    ]);
+    renderTable(duplicateTable, ["중복 그룹", "같은 데이터 행", "등장 횟수", "행 전체 값"], rows, "완전히 중복된 행 그룹");
+    const first = start + 1;
+    const last = start + answer.matches.length;
+    duplicatePageLabel.textContent = `${format(first)}–${format(last)} / ${format(answer.total)}개 그룹`;
+    duplicatePrevious.disabled = duplicatePage === 0;
+    duplicateNext.disabled = last >= answer.total;
+    get("duplicate-pages").hidden = answer.total <= pageSize;
+    const note = answer.matches.some(item => item.shortened) ? " 긴 행 값은 처음 500자까지 표시해요." : "";
+    updateStatus(duplicateStatus, `완전히 같은 행 묶음을 찾았어요.${note}`);
+  }
+
+  async function loadDuplicatePage() {
+    const request = ++duplicateRequestNumber;
+    const start = duplicatePage * pageSize;
+    duplicatePrevious.disabled = true;
+    duplicateNext.disabled = true;
+    updateStatus(duplicateStatus, "중복된 행 번호를 불러오고 있어요.");
+    try {
+      const answer = await dataset.duplicateRows({ start, limit: pageSize });
+      if (request !== duplicateRequestNumber) return;
+      paintDuplicatePage(answer, start);
+    } catch (error) {
+      if (request === duplicateRequestNumber) {
+        duplicatePages.hidden = true;
+        duplicateTable.replaceChildren();
+        updateStatus(duplicateStatus, "중복 개수는 확인했어요. 행 위치는 표시하지 않아요.");
+      }
+    }
   }
 
   async function loadReport() {
@@ -126,12 +220,21 @@ export function setupDataQuality({ get, format, updateStatus, setOptions, render
   panel.addEventListener("toggle", () => {
     if (panel.open) loadReport();
   });
+  duplicatePanel.addEventListener("toggle", () => {
+    if (duplicatePanel.open) loadDuplicates();
+  });
   column.addEventListener("change", resetPage);
   filter.addEventListener("change", resetPage);
   for (const [button, offset] of [[previous, -1], [next, 1]]) {
     button.addEventListener("click", () => {
       page += offset;
       loadPage();
+    });
+  }
+  for (const [button, offset] of [[duplicatePrevious, -1], [duplicateNext, 1]]) {
+    button.addEventListener("click", () => {
+      duplicatePage += offset;
+      loadDuplicatePage();
     });
   }
 

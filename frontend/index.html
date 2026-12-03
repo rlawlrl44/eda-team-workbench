@@ -7,8 +7,8 @@
   <meta name="description" content="우리들이 같은 데이터를 보며 관찰과 질문을 남기는 EDA 작업대">
   <meta name="robots" content="noindex, nofollow">
   <title>같이 보는 데이터 | EDA 작업대</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.mjs"></script>
+  <link rel="stylesheet" href="style.css?v=1.2.1">
+  <script type="module" src="app.mjs?v=1.2.1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -35,15 +35,20 @@
             <button type="button" class="text-button" id="add-task">과제 추가</button>
           </div>
         </div>
-        <p class="workspace-status" role="note">포트폴리오용 데모입니다. CSV와 기록은 이 브라우저에만 저장되며 팀 동기화는 연결되지 않습니다.</p>
       </div>
-      <div class="session-card">
-        <h2>오늘의 탐색 순서</h2>
-        <ol class="steps">
-          <li><a href="#data"><span class="step-number">1</span><span><strong>데이터 확인</strong><small>한 행이 무엇을 뜻하는지 함께 짚어요.</small></span></a></li>
-          <li><a href="#explore"><span class="step-number">2</span><span><strong>그래프 읽기</strong><small>한 사람씩, 보이는 사실을 말해요.</small></span></a></li>
-          <li><a href="#notes"><span class="step-number">3</span><span><strong>질문 고르기</strong><small>기록을 모아 다음 질문 하나를 골라요.</small></span></a></li>
-        </ol>
+      <div class="intro-workspace">
+        <p class="workspace-status" role="note">포트폴리오용 데모입니다. CSV·XLSX와 기록은 이 브라우저에만 저장되며 팀 동기화는 연결되지 않습니다.</p>
+        <div class="intro-side">
+          <div class="session-card">
+            <h2>오늘의 탐색 순서</h2>
+            <ol class="steps">
+              <li><a href="#data"><span class="step-number">1</span><span><strong>데이터 확인</strong><small>한 행이 무엇을 뜻하는지 함께 짚어요.</small></span></a></li>
+              <li><a href="#explore"><span class="step-number">2</span><span><strong>그래프 읽기</strong><small>한 사람씩, 보이는 사실을 말해요.</small></span></a></li>
+              <li><a href="#notes"><span class="step-number">3</span><span><strong>질문 고르기</strong><small>기록을 모아 다음 질문 하나를 골라요.</small></span></a></li>
+            </ol>
+          </div>
+
+        </div>
       </div>
     </section>
 
@@ -55,11 +60,17 @@
           <p class="data-meta" id="data-meta"></p>
         </div>
         <div class="data-actions">
-          <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
-          <button type="button" class="button solid" id="upload-button" aria-describedby="csv-limit"><span class="upload-icon" aria-hidden="true"></span>CSV 불러오기</button>
-          <span id="csv-limit">CSV 최대 100MB</span>
+          <input type="file" id="csv-file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          <button type="button" class="button solid" id="upload-button" aria-describedby="csv-limit"><span class="upload-icon" aria-hidden="true"></span>CSV·XLSX 불러오기</button>
+          <span id="csv-limit">CSV 100MB · XLSX 15MB · 첫 워크시트</span>
         </div>
       </div>
+      <div class="report-actions" aria-label="데이터 공유와 보고서">
+        <button type="button" class="button neutral" id="export-report-pdf" disabled>보고서 PDF 저장</button>
+        <button type="button" class="button neutral" id="export-report-docx" disabled>보고서 Word 저장</button>
+        <small>파일과 보고서는 브라우저에서 처리해요.</small>
+      </div>
+      <p id="report-status" class="feedback" role="status" hidden></p>
       <p id="data-status" class="feedback" role="status" hidden></p>
       <div class="data-support">
         <p id="workspace-status" class="workspace-status" role="status">파일과 그래프 설정은 탐색일과 과제별로 이 브라우저에 저장돼요.</p>
@@ -74,6 +85,7 @@
         <summary>컬럼 정의표</summary>
         <p id="column-guide-status" class="feedback" role="status" hidden></p>
         <div id="column-guide-results" hidden>
+          <p id="column-guide-source" hidden>이 데이터는 <a href="https://data.cityofnewyork.us/Housing-Development/DOB-NOW-Elevator-Safety-Compliance/e5aq-a4j2" target="_blank" rel="noreferrer">NYC Open Data의 DOB NOW Elevator Safety Compliance</a> 데이터로 확인되어 공식 데이터 설명을 한국어로 적용했어요.</p>
           <div class="table-scroll" id="column-guide-table"></div>
           <p>예시는 결측을 뺀 서로 다른 값 최대 3개예요. 결측값은 빈칸과 결측 표기를 합쳐 세어요.</p>
           <p id="column-guide-count-note" hidden>고유값 수의 ‘이상’은 확인된 최소 개수예요.</p>
@@ -130,6 +142,20 @@
             <p>데이터 행 번호는 열 이름과 모든 칸이 빈 행을 뺀 뒤의 순서예요. 그래프의 <strong>데이터 행 고르기</strong>와 같은 번호를 사용해요.</p>
           </div>
           <p class="quality-rule">숫자 형식 의심은 빈칸과 결측·미상 표기를 뺀 값 중 80% 이상이 숫자이고 숫자가 두 개 이상인 열에 섞인 문자예요. 원래 값을 확인할 때 참고하세요.</p>
+        </div>
+      </details>
+      <details class="data-preview quality-panel" id="duplicate-rows">
+        <summary>완전 중복행 확인</summary>
+        <p>모든 열의 값이 완전히 같은 행을 묶어서 보여요. 첫 번째 행을 남기고 지울 수 있는 추가 행 수도 함께 계산하지만, 원본 파일을 자동으로 바꾸지는 않아요.</p>
+        <p id="duplicate-status" class="feedback" role="status" hidden></p>
+        <div id="duplicate-results" hidden>
+          <p id="duplicate-overview" class="quality-overview"></p>
+          <div class="table-scroll" id="duplicate-table"></div>
+          <div class="table-pages" id="duplicate-pages" hidden>
+            <span id="duplicate-page-label" aria-live="polite"></span>
+            <button type="button" class="text-button" id="duplicate-prev">이전 결과</button>
+            <button type="button" class="text-button" id="duplicate-next">다음 결과</button>
+          </div>
         </div>
       </details>
     </section>
@@ -235,11 +261,11 @@
           <div><span class="section-kicker">기록</span><h2 id="notes-heading">팀 탐색 노트</h2></div>
           <span class="note-count" id="note-count">0개 기록</span>
         </div>
-        <p class="notes-intro">팀원이 이름이나 닉네임으로 관찰과 질문을 남기고, 좋은 의견에 좋아요를 눌러요.</p>
+        <p class="notes-intro">팀원이 수업용 닉네임으로 관찰과 질문을 남기고, 좋은 의견에 좋아요를 눌러요.</p>
         <form id="note-form">
-          <label class="note-field member-name-field" for="member-name">작성자 이름 또는 닉네임
+          <label class="note-field member-name-field" for="member-name">작성자 닉네임
             <input id="member-name" name="member" type="text" maxlength="30" required placeholder="예: 결측치탐정, 패턴수집가">
-            <small>실명·학번·연락처 대신 수업용 닉네임을 사용해 주세요.</small>
+            <small>실명·학번·연락처는 적지 말고 수업용 닉네임만 사용해 주세요.</small>
           </label>
           <label class="note-field" for="observation">관찰한 사실
             <textarea id="observation" rows="2" required maxlength="500" placeholder="예: 5인 미만 사업장의 재해 합계가 가장 많다."></textarea>
@@ -268,7 +294,7 @@
 
       <div class="user-guide-grid">
         <div class="user-guide-topic">
-          <h3>CSV 미리보기</h3>
+          <h3>CSV와 XLSX 미리보기</h3>
           <ul>
             <li><strong>빈칸은 <code>—</code>로 표시</strong>해요. <code>NULL</code>이나 <code>NA</code>처럼 글자로 적힌 값은 그대로 보여요.</li>
             <li>셀 앞뒤 공백을 정리하고 모든 칸이 빈 행은 건너뛰어요.</li>
@@ -317,7 +343,7 @@
         <button type="button" class="text-button" id="example-button">예시 데이터 불러오기</button>
       </details>
     </section>
-    <footer><span>CSV는 이 브라우저에 저장돼요. 팀 탐색 노트는 텍스트 파일로 내보낼 수 있어요.</span><span>© 2026 chelsea.xixi. All rights reserved.</span></footer>
+    <footer><span>분석 파일은 서버에 보내지 않아요. 팀 탐색 노트는 텍스트 파일로 내보낼 수 있어요.</span><span>v1.2.1 · © 2026 chelsea.xixi. All rights reserved.</span></footer>
   </main>
 </body>
 </html>
