@@ -4,7 +4,7 @@
 
 ## 공개 데모 실행
 
-운영 사이트는 비공개입니다. 이 저장소에는 운영 서버에 접속하지 않는 별도 데모를 담았습니다.
+[공개 운영 사이트](https://eda-team-workbench.normalinlet64.chatgpt.site)를 사용할 수 있습니다. 이 저장소에는 민감정보와 운영 서버 연결을 제외한 별도 데모를 담았습니다.
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1 --directory frontend

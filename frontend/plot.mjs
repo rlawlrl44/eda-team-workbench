@@ -50,6 +50,20 @@ function labelWithin(text, space) {
   return text;
 }
 
+function estimatedLabelWidth(text, fontSize = 10.5) {
+  return Array.from(String(text)).reduce((width, char) =>
+    width + (/[^\u0000-\u007f]/.test(char) ? fontSize : fontSize * 0.58), 0);
+}
+
+function fullLabel(text, attributes, options = {}) {
+  const value = String(text);
+  const fontSize = Math.max(options.minFontSize ?? 8.5,
+    Math.min(options.maxFontSize ?? 10.5, (options.space ?? 120) / Math.max(1, estimatedLabelWidth(value, 1))));
+  const label = svgElement("text", { ...attributes, "font-size": fontSize }, value);
+  label.append(svgElement("title", {}, value));
+  return label;
+}
+
 function mountPlot(target, svg, width) {
   const frame = document.createElement("div");
   frame.className = "plot-scroll";
@@ -73,9 +87,12 @@ function mark(svg, tag, attributes, title) {
 }
 
 function colorGrid(target, spec, format) {
-  const left = 88;
+  const longestRow = Math.max(0, ...spec.yLabels.map(label => estimatedLabelWidth(label)));
+  const longestColumn = Math.max(0, ...spec.xLabels.map(label => estimatedLabelWidth(label)));
+  const left = Math.max(88, Math.min(230, Math.ceil(longestRow + 18)));
   const top = 31;
-  const width = Math.max(230, target.clientWidth, left + spec.xLabels.length * 53 + 8);
+  const preferredCellWidth = Math.max(62, Math.min(190, Math.ceil(longestColumn + 20)));
+  const width = Math.max(230, target.clientWidth, left + spec.xLabels.length * preferredCellWidth + 8);
   const cellWidth = (width - left - 8) / spec.xLabels.length;
   const cellHeight = 35;
   const height = top + spec.yLabels.length * cellHeight + 7;
@@ -91,15 +108,11 @@ function colorGrid(target, spec, format) {
   const span = yMax / scale - low;
   for (const [x, column] of spec.xLabels.entries()) {
     const center = left + (x + 0.5) * cellWidth;
-    const label = svgElement("text", { x: center, y: 20, "text-anchor": "middle", class: "plot-tick" }, labelWithin(column, cellWidth));
-    label.append(svgElement("title", {}, column));
-    svg.append(label);
+    svg.append(fullLabel(column, { x: center, y: 20, "text-anchor": "middle", class: "plot-tick" }, { space: cellWidth - 10 }));
   }
   for (const [y, label] of spec.yLabels.entries()) {
     const cy = top + y * cellHeight;
-    const text = svgElement("text", { x: left - 8, y: cy + 22, "text-anchor": "end", class: "plot-tick" }, labelWithin(label, left - 9));
-    text.append(svgElement("title", {}, label));
-    svg.append(text);
+    svg.append(fullLabel(label, { x: left - 8, y: cy + 22, "text-anchor": "end", class: "plot-tick" }, { space: left - 16 }));
     for (const [x, column] of spec.xLabels.entries()) {
       const cx = left + x * cellWidth;
       const value = byColumn.get(column)?.get(label);
@@ -138,19 +151,19 @@ function layoutTiles(items, x, y, width, height, svg, format) {
   }
   const ratio = prefix / total;
   if (width >= height) {
-    const cut = width * ratio;
-    layoutTiles(items.slice(0, count), x, y, cut, height, svg, format);
-    layoutTiles(items.slice(count), x + cut, y, width - cut, height, svg, format);
-  } else {
     const cut = height * ratio;
     layoutTiles(items.slice(0, count), x, y, width, cut, svg, format);
     layoutTiles(items.slice(count), x, y + cut, width, height - cut, svg, format);
+  } else {
+    const cut = width * ratio;
+    layoutTiles(items.slice(0, count), x, y, cut, height, svg, format);
+    layoutTiles(items.slice(count), x + cut, y, width - cut, height, svg, format);
   }
 }
 
 function drawTree(target, spec, format) {
   const width = Math.max(230, target.clientWidth);
-  const height = width > 520 ? 265 : 235;
+  const height = width > 520 ? 330 : 285;
   const svg = newPlot(width, height, spec.description);
   layoutTiles(spec.values.filter(item => item.share > 0).map((item, index) => ({ ...item, index })), 0, 0, width, height, svg, format);
   mountPlot(target, svg, width);

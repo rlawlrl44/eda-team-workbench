@@ -41,7 +41,7 @@ const equipmentDefinitions = new Map([
 ]);
 
 function normalize(name) {
-  return name.toLowerCase().replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ").replaceAll("-", " ").replace(/\s*\(파생\)$/, "").trim().replace(/\s+/g, " ");
+  return name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replaceAll("_", " ").replaceAll("-", " ").replace(/\s*\(파생\)$/, "").trim().replace(/\s+/g, " ");
 }
 
 const englishMeaning = new Map([
@@ -54,7 +54,13 @@ const englishMeaning = new Map([
   ["accessibility", "접근성"], ["lift", "승강기"], ["platform", "플랫폼"], ["stairway", "계단"],
   ["chair", "의자"], ["location", "위치"], ["coordinate", "좌표"], ["code", "코드"],
   ["report", "보고"], ["periodic", "정기"], ["cat1", "1차 분류"], ["cat5", "5차 분류"],
-  ["latest", "최근"], ["filed", "제출된"], ["inspection", "점검"]
+  ["latest", "최근"], ["filed", "제출된"], ["inspection", "점검"],
+  ["person", "사람"], ["age", "나이"], ["income", "소득"], ["home", "주거"],
+  ["ownership", "소유 형태"], ["employment", "고용"], ["emp", "근속"], ["length", "기간"],
+  ["loan", "대출"], ["intent", "목적"], ["grade", "등급"], ["amnt", "금액"],
+  ["interest", "이자"], ["int", "이자"], ["rate", "금리"], ["percent", "비율"],
+  ["credit", "신용"], ["cred", "신용"], ["history", "이력"], ["default", "채무불이행"],
+  ["file", "기록"], ["cb", "신용평가기관"]
 ]);
 
 function automaticDefinition(name) {
@@ -70,14 +76,26 @@ function automaticDefinition(name) {
     "equipment type": "설비의 상세 유형 또는 종류",
     "device status": "장치의 현재 운영 상태",
     "status date": "장치 상태가 기록된 날짜",
-    "borough": "장치가 위치한 뉴욕시 자치구"
+    "borough": "장치가 위치한 뉴욕시 자치구",
+    "person age": "대출 신청자의 나이",
+    "person income": "대출 신청자의 연간 소득",
+    "person home ownership": "대출 신청자의 주거 소유 형태",
+    "person emp length": "대출 신청자의 근속 기간",
+    "loan intent": "대출을 신청한 목적",
+    "loan grade": "대출의 신용 위험 등급",
+    "loan amnt": "신청한 대출 금액",
+    "loan int rate": "대출에 적용된 이자율",
+    "loan status": "대출의 승인·상환 또는 부실 여부를 나타내는 상태값",
+    "loan percent income": "연간 소득에서 대출 금액이 차지하는 비율",
+    "cb person default on file": "신용평가기관 기록상 과거 채무불이행 여부",
+    "cb person cred hist length": "신용평가기관에 기록된 신용거래 이력 기간"
   };
   if (exact[normalized]) return { meaning: exact[normalized], unit: "해당 없음" };
   const translated = normalized.split(" ").map(word => englishMeaning.get(word)).filter(Boolean);
   return {
     meaning: translated.length
       ? `${translated.join(" ")}을 나타내는 항목`
-      : `CSV 원본에서 '${name}'으로 제공된 항목(정확한 뜻은 원본 데이터 사전 확인 필요)`,
+      : "의미(정확한 뜻은 데이터 사전 확인 필요)",
     unit: "해당 없음",
   };
 }

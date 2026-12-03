@@ -274,7 +274,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 .plot-pareto-line { stroke: #ad551d; }
 .plot-pareto-point, .plot-percent { fill: #9c4816; }
 .plot-cell { stroke: #d9e4d7; stroke-width: .7; }
-.plot-cell-label, .plot-tile-label { font: 700 11.5px system-ui, sans-serif; pointer-events: none; }
+.plot-cell-label, .plot-tile-label { font: 700 11px system-ui, sans-serif; pointer-events: none; }
 .plot-tile { stroke: #fbfcf9; stroke-width: 2; }
 .plot-tile-label { fill: #fff; }
 @media (max-width: 370px) {

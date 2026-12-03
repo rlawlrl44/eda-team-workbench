@@ -782,7 +782,6 @@ renderTaskOptions();
 sessionDate.value = todayInKorea();
 try {
   const remembered = JSON.parse(localStorage.getItem(lastSessionKey));
-  if (typeof remembered?.date === "string") sessionDate.value = remembered.date;
   const rememberedTask = remembered?.task ?? localStorage.getItem("eda-portfolio:task");
   if (Object.hasOwn(taskNames, rememberedTask)) sessionTask.value = rememberedTask;
 } catch {
