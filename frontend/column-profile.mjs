@@ -54,6 +54,7 @@ export function profileColumns(data) {
     formats: null,
     distinct: new Set(),
     distinctLowerBound: 0,
+    frequencies: new Map(),
     examples: [],
   }));
   let distinctTracked = 0;
@@ -65,6 +66,8 @@ export function profileColumns(data) {
         stat.missing++;
         continue;
       }
+      const frequencyKey = typeof value === "number" ? `n:${value}` : `s:${value}`;
+      stat.frequencies.set(frequencyKey, (stat.frequencies.get(frequencyKey) ?? 0) + 1);
       if (stat.examples.length < sampleLimit && !stat.examples.includes(value)) stat.examples.push(value);
       if (stat.distinct) {
         const before = stat.distinct.size;
@@ -97,6 +100,12 @@ export function profileColumns(data) {
       : stat.numeric ? (stat.integers ? "수치형 (정수)" : "수치형 (소수 포함)")
       : date ? "날짜 형식"
       : stat.distinct && distinct <= categoryLimit ? "범주형" : "문자형";
+    let highestFrequency = 0;
+    const modes = [];
+    for (const [key, count] of stat.frequencies) {
+      if (count > highestFrequency) { highestFrequency = count; modes.length = 0; }
+      if (count === highestFrequency) modes.push({ value: key.slice(2), count });
+    }
     return {
       type,
       date,
@@ -109,6 +118,7 @@ export function profileColumns(data) {
         const text = String(value);
         return text.length > 36 ? text.slice(0, 36) + "…" : text;
       }),
+      modes,
     };
   });
 }
