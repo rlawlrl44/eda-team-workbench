@@ -41,61 +41,111 @@ const equipmentDefinitions = new Map([
 ]);
 
 function normalize(name) {
-  return name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replaceAll("_", " ").replaceAll("-", " ").replace(/\s*\(파생\)$/, "").trim().replace(/\s+/g, " ");
+  return String(name).replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/\s*\(파생\)$/, "").toLowerCase().replace(/[_.\/\-]+/g, " ").trim().replace(/\s+/g, " ");
 }
 
-const englishMeaning = new Map([
-  ["device", "장치"], ["number", "번호"], ["type", "유형"], ["equipment", "설비"],
-  ["status", "상태"], ["date", "날짜"], ["year", "연도"], ["report", "보고"],
-  ["periodic", "정기"], ["latest", "최근"], ["inspection", "점검"], ["borough", "자치구"],
-  ["latitude", "위도"], ["longitude", "경도"], ["count", "건수"], ["id", "식별자"],
-  ["name", "이름"], ["category", "범주"], ["value", "값"], ["amount", "금액"],
-  ["total", "합계"], ["filed", "제출"], ["latest", "최근"], ["inspection", "점검"],
-  ["accessibility", "접근성"], ["lift", "승강기"], ["platform", "플랫폼"], ["stairway", "계단"],
-  ["chair", "의자"], ["location", "위치"], ["coordinate", "좌표"], ["code", "코드"],
-  ["report", "보고"], ["periodic", "정기"], ["cat1", "1차 분류"], ["cat5", "5차 분류"],
-  ["latest", "최근"], ["filed", "제출된"], ["inspection", "점검"],
-  ["person", "사람"], ["age", "나이"], ["income", "소득"], ["home", "주거"],
-  ["ownership", "소유 형태"], ["employment", "고용"], ["emp", "근속"], ["length", "기간"],
-  ["loan", "대출"], ["intent", "목적"], ["grade", "등급"], ["amnt", "금액"],
-  ["interest", "이자"], ["int", "이자"], ["rate", "금리"], ["percent", "비율"],
-  ["credit", "신용"], ["cred", "신용"], ["history", "이력"], ["default", "채무불이행"],
-  ["file", "기록"], ["cb", "신용평가기관"]
+const koreanTerms = new Map([
+  ["segment", "그룹 구분"], ["group", "그룹"], ["class", "분류"], ["category", "범주"],
+  ["cohort", "동일 조건 집단"], ["cluster", "군집"], ["tier", "등급"], ["level", "수준"], ["band", "구간"],
+  ["customer", "고객"], ["user", "사용자"], ["person", "개인"], ["client", "고객"], ["member", "회원"],
+  ["account", "계정"], ["product", "상품"], ["service", "서비스"], ["market", "시장"], ["sales", "매출"],
+  ["order", "주문"], ["purchase", "구매"], ["payment", "결제"], ["transaction", "거래"], ["refund", "환불"], ["return", "반품"],
+  ["count", "건수"], ["quantity", "수량"], ["qty", "수량"], ["number", "번호"], ["num", "번호"], ["id", "식별자"], ["code", "코드"],
+  ["name", "이름"], ["type", "유형"], ["status", "상태"], ["flag", "여부"], ["indicator", "지표"],
+  ["date", "날짜"], ["time", "시간"], ["timestamp", "일시"], ["year", "연도"], ["month", "월"], ["week", "주"], ["day", "일"],
+  ["start", "시작"], ["end", "종료"], ["created", "생성"], ["updated", "수정"], ["joined", "가입"], ["duration", "기간"],
+  ["price", "가격"], ["cost", "비용"], ["amount", "금액"], ["amnt", "금액"], ["balance", "잔액"], ["revenue", "매출"],
+  ["profit", "이익"], ["margin", "마진"], ["discount", "할인"], ["tax", "세금"], ["currency", "통화"],
+  ["total", "합계"], ["sum", "합계"], ["average", "평균"], ["avg", "평균"], ["mean", "평균"], ["median", "중앙값"],
+  ["min", "최솟값"], ["max", "최댓값"], ["score", "점수"], ["rating", "평점"], ["value", "값"],
+  ["rate", "비율"], ["ratio", "비율"], ["percent", "비율"], ["pct", "비율"], ["share", "비중"],
+  ["region", "지역"], ["location", "위치"], ["address", "주소"], ["country", "국가"], ["city", "도시"],
+  ["state", "주 또는 상태"], ["district", "구역"], ["postcode", "우편번호"], ["zip", "우편번호"],
+  ["latitude", "위도"], ["longitude", "경도"], ["coordinate", "좌표"], ["borough", "자치구"],
+  ["age", "나이"], ["gender", "성별"], ["income", "소득"], ["employment", "고용"], ["emp", "근속"], ["length", "기간"],
+  ["home", "주거"], ["ownership", "소유 형태"], ["loan", "대출"], ["intent", "목적"], ["grade", "등급"],
+  ["interest", "이자"], ["int", "이자"], ["credit", "신용"], ["cred", "신용"], ["history", "이력"], ["file", "파일·기록"],
+  ["device", "장치"], ["equipment", "설비"], ["report", "보고서"], ["periodic", "정기"], ["latest", "최근"],
+  ["inspection", "점검"], ["filed", "제출"], ["accessibility", "접근성"], ["lift", "승강기"],
+  ["platform", "플랫폼"], ["stairway", "계단"], ["chair", "의자"], ["cat1", "1차 분류"], ["cat5", "5차 분류"],
+  ["is", "여부"], ["has", "보유 여부"], ["active", "활성"], ["delivered", "배송 완료"], ["shipping", "배송"],
+  ["delivery", "배송"], ["channel", "채널"], ["source", "출처"], ["target", "대상"], ["label", "라벨"],
+  ["method", "방식"], ["mode", "방식"], ["priority", "우선순위"], ["version", "버전"], ["rank", "순위"],
+  ["description", "설명"], ["comment", "의견"], ["notes", "메모"], ["email", "이메일"], ["phone", "전화번호"],
+  ["url", "웹 주소"], ["lat", "위도"], ["lon", "경도"], ["lng", "경도"], ["sku", "상품 관리 코드"],
+]);
+const exactMeanings = new Map(Object.entries({
+  "segment": "그룹 구분: 대상을 특성에 따라 나눈 범주",
+  "customer segment": "고객군: 고객을 공통 특성에 따라 나눈 범주",
+  "market segment": "시장 세분 그룹: 시장을 공통 특성에 따라 나눈 범주",
+  "segment id": "그룹 식별자",
+  "segment name": "그룹 이름",
+  "product category": "상품 분류",
+  "order date": "주문일",
+  "created at": "생성 일시",
+  "updated at": "수정 일시",
+  "sales amount": "매출 금액",
+  "unit price": "단가: 상품 1개당 가격",
+  "postal code": "우편번호",
+  "first name": "이름",
+  "last name": "성",
+  "is active": "활성 상태인지 여부",
+  "periodic report year": "정기 점검 결과를 보고한 연도",
+  "cat1 report year": "1차 분류 보고서가 작성된 연도",
+  "cat1 report filed date": "1차 분류 보고서가 제출된 날짜",
+  "cat5 latest report filed date": "5차 분류의 최근 보고서 제출 날짜",
+  "periodic latest inspection date": "최근 정기 점검이 이루어진 날짜",
+  "device number": "장치마다 부여된 식별번호",
+  "device type": "장치의 기본 유형 또는 종류",
+  "equipment type": "설비의 상세 유형 또는 종류",
+  "device status": "장치의 현재 운영 상태",
+  "status date": "장치 상태가 기록된 날짜",
+  "person age": "개인의 나이",
+  "person income": "개인 소득",
+  "person home ownership": "개인의 주거 소유 형태",
+  "person emp length": "개인의 근속 기간",
+  "loan intent": "대출을 신청한 목적",
+  "loan grade": "대출 등급",
+  "loan amnt": "대출 금액",
+  "loan int rate": "대출 이자율",
+  "loan status": "대출 상태: 상태 코드가 무엇을 뜻하는지는 원본 자료에서 확인",
+  "loan percent income": "소득 대비 대출 관련 비율: 분자와 분모의 정의는 원본 자료에서 확인",
+  "cb person default on file": "신용평가기관 기록상 과거 채무불이행 여부",
+  "cb person cred hist length": "신용평가기관에 기록된 신용거래 이력 기간",
+}));
+const phrases = new Map([
+  ["home ownership", "주거 소유 형태"], ["interest rate", "이자율"], ["customer id", "고객 식별자"],
+  ["customer segment", "고객군"], ["market segment", "시장 세분 그룹"], ["unit price", "단가"],
+  ["credit score", "신용 점수"], ["zip code", "우편번호"], ["postal code", "우편번호"],
+  ["date of birth", "생년월일"], ["in stock", "재고 보유"], ["at risk", "위험군"],
 ]);
 
-function automaticDefinition(name) {
+export function automaticDefinition(name) {
   const normalized = normalize(name);
-  const exact = {
-    "periodic report year": "정기 점검 결과를 보고한 연도",
-    "cat1 report year": "1차 분류 보고서가 작성된 연도",
-    "cat1 report filed date": "1차 분류 보고서가 제출된 날짜",
-    "cat5 latest report filed date": "5차 분류의 최근 보고서 제출 날짜",
-    "periodic latest inspection date": "최근 정기 점검이 이루어진 날짜",
-    "device number": "장치마다 부여된 고유 식별번호",
-    "device type": "장치의 기본 유형 또는 종류",
-    "equipment type": "설비의 상세 유형 또는 종류",
-    "device status": "장치의 현재 운영 상태",
-    "status date": "장치 상태가 기록된 날짜",
-    "borough": "장치가 위치한 뉴욕시 자치구",
-    "person age": "대출 신청자의 나이",
-    "person income": "대출 신청자의 연간 소득",
-    "person home ownership": "대출 신청자의 주거 소유 형태",
-    "person emp length": "대출 신청자의 근속 기간",
-    "loan intent": "대출을 신청한 목적",
-    "loan grade": "대출의 신용 위험 등급",
-    "loan amnt": "신청한 대출 금액",
-    "loan int rate": "대출에 적용된 이자율",
-    "loan status": "대출의 승인·상환 또는 부실 여부를 나타내는 상태값",
-    "loan percent income": "연간 소득에서 대출 금액이 차지하는 비율",
-    "cb person default on file": "신용평가기관 기록상 과거 채무불이행 여부",
-    "cb person cred hist length": "신용평가기관에 기록된 신용거래 이력 기간"
-  };
-  if (exact[normalized]) return { meaning: exact[normalized], unit: "해당 없음" };
-  const translated = normalized.split(" ").map(word => englishMeaning.get(word)).filter(Boolean);
+  const exact = exactMeanings.get(normalized);
+  if (exact) return { meaning: exact, unit: "해당 없음" };
+  const words = normalized.match(/[a-z][a-z0-9]*|[가-힣]+|[0-9]+/g) ?? [];
+  const translated = [];
+  const unrecognized = [];
+  for (let i = 0; i < words.length;) {
+    let length = Math.min(3, words.length - i);
+    while (length > 1) {
+      const phrase = phrases.get(words.slice(i, i + length).join(" "));
+      if (phrase) { translated.push(phrase); break; }
+      length--;
+    }
+    if (length > 1) { i += length; continue; }
+    const word = words[i++];
+    const single = koreanTerms.get(word) ?? (/^[a-z]+s$/.test(word) ? koreanTerms.get(word.slice(0, -1)) : null);
+    if (single) translated.push(single);
+    else if (/[가-힣0-9]/.test(word) && !/^[a-z]/.test(word)) translated.push(word);
+    else if (!["of", "the", "to", "by", "for", "at", "in", "per"].includes(word)) unrecognized.push(word);
+  }
+  const korean = translated.join(" ");
+  const unresolved = unrecognized.slice(0, 4).join(", ");
   return {
-    meaning: translated.length
-      ? `${translated.join(" ")}을 나타내는 항목`
-      : "의미(정확한 뜻은 데이터 사전 확인 필요)",
+    meaning: korean ? (unresolved ? `${korean} 관련 항목 · ‘${unresolved}’ 뜻은 확인 필요` : korean)
+      : "컬럼 이름만으로 뜻을 확인하기 어려운 항목",
     unit: "해당 없음",
   };
 }
@@ -115,9 +165,9 @@ function definitionsFor(data) {
 function observation(profile, definition) {
   const result = [];
   if (definition.rule) result.push(definition.rule);
-  if (profile.date) {
+  if (profile?.date) {
     result.push(profile.date === "월/일 순서 확인 필요" && definition.date ? definition.date : profile.date);
-  } else if (profile.min !== null && !definition.identifier) {
+  } else if (profile && profile.min !== null && !definition.identifier) {
     const display = definition.year ? String : boundary;
     const minimum = display(profile.min);
     const maximum = display(profile.max);
@@ -151,16 +201,25 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
     get("column-guide-source").hidden = !source || !isEquipmentData(source);
     overrides = new Map(Object.entries(saved.definitions ?? {}));
     results.hidden = true;
-    definitions.open = false;
+    get("column-guide-table").replaceChildren();
+    get("column-definition-table").replaceChildren();
+    get("column-guide-count-note").hidden = true;
+    definitions.open = !!source && saved.definitionsOpen !== false;
     editor.open = false;
     panel.open = saved.open === true;
     updateStatus(status, "");
     updateStatus(saveStatus, "");
+    if (source) {
+      setOptions(column, source.columns, source.columns[0]);
+      results.hidden = false;
+      if (definitions.open) paintDefinitions();
+      fillEditor();
+    }
     if (panel.open) loadProfiles();
   }
 
   function getState() {
-    return { open: panel.open, definitions: Object.fromEntries(overrides) };
+    return { open: panel.open, definitionsOpen: definitions.open, definitions: Object.fromEntries(overrides) };
   }
 
   function definition(name) {
@@ -182,7 +241,7 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
   function paintDefinitions() {
     const rows = dataset.columns.map((name, index) => {
       const info = definition(name);
-      return [name, info.meaning, info.unit, observation(profiles[index], info)];
+      return [name, info.meaning, info.unit, observation(profiles?.[index], info)];
     });
     renderTable(get("column-definition-table"), definitionHeadings, rows, "컬럼 의미와 기준");
   }
@@ -205,8 +264,7 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
       if (request !== job) return;
       profiles = found;
       paintSummary();
-      setOptions(column, dataset.columns, dataset.columns[0]);
-      fillEditor();
+      if (definitions.open) paintDefinitions();
       results.hidden = false;
       updateStatus(status, "");
     } catch {
@@ -221,12 +279,13 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
     onChange();
   });
   definitions.addEventListener("toggle", () => {
-    if (definitions.open && profiles) paintDefinitions();
+    if (definitions.open && dataset) paintDefinitions();
+    if (dataset && panel.open) onChange();
   });
   column.addEventListener("change", fillEditor);
   get("column-guide-form").addEventListener("submit", event => {
     event.preventDefault();
-    if (!profiles) return;
+    if (!dataset || !column.value) return;
     overrides.set(column.value, { meaning: meaning.value.trim(), unit: unit.value.trim(), rule: rule.value.trim() });
     paintDefinitions();
     onChange();

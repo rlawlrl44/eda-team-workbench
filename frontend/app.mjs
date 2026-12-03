@@ -5,7 +5,7 @@ import { exampleDataset, startCsv } from "./dataset.mjs?v=1.2.1";
 import { format } from "./format.mjs";
 import { setupChartBuilder } from "./builder.mjs";
 import { setupDataQuality } from "./quality-view.mjs?v=1.2.1";
-import { setupColumnGuide } from "./column-guide.mjs?v=1.2.1";
+import { setupColumnGuide } from "./column-guide.mjs?v=1.2.3";
 import { readWorkspace, writeWorkspace } from "./workspace.mjs";
 
 const get = id => document.getElementById(id);
@@ -537,7 +537,7 @@ fileInput.addEventListener("change", async () => {
     useDataset(data, {
       mode,
       builder: { kind: builder.getState().kind },
-      columnGuide: { open: columnGuide.getState().open },
+      columnGuide: (() => { const { open, definitionsOpen } = columnGuide.getState(); return { open, definitionsOpen }; })(),
     });
     updateDataActions();
     updateStatus(dataStatus, isXlsx ? "XLSX의 첫 워크시트를 불러왔어요." : "CSV를 불러왔어요.");
