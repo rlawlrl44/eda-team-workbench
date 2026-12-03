@@ -1,3 +1,5 @@
+import { treemapLayout } from "./treemap.mjs?v=1.2.2";
+
 const svgNamespace = "http://www.w3.org/2000/svg";
 const axisNumber = new Intl.NumberFormat("ko-KR", { maximumSignificantDigits: 4 });
 
@@ -130,43 +132,49 @@ function colorGrid(target, spec, format) {
 
 const treeColors = ["#245840", "#39705b", "#316853", "#4e6e45", "#37645c", "#436b63", "#355a47"];
 
-function layoutTiles(items, x, y, width, height, svg, format) {
-  if (items.length === 1) {
-    const [item] = items;
-    const share = `${format(item.share * 100)}%`;
-    mark(svg, "rect", { x, y, width, height, fill: treeColors[item.index % treeColors.length], class: "plot-tile" },
-      `${item.label} · ${item.value === null ? share : `${format(item.value)} · ${share}`}`);
-    if (width > 44 && height > 21) {
-      svg.append(svgElement("text", { x: x + 7, y: y + 17, class: "plot-tile-label" }, labelWithin(item.label, width - 9)));
-      if (height > 46) svg.append(svgElement("text", { x: x + 7, y: y + 34, class: "plot-tile-label" }, share));
-    }
-    return;
-  }
-  const total = items.reduce((sum, item) => sum + item.share, 0);
-  let count = 1;
-  let prefix = items[0].share;
-  while (count < items.length - 1 && prefix + items[count].share / 2 < total / 2) {
-    prefix += items[count].share;
-    count++;
-  }
-  const ratio = prefix / total;
-  if (width >= height) {
-    const cut = height * ratio;
-    layoutTiles(items.slice(0, count), x, y, width, cut, svg, format);
-    layoutTiles(items.slice(count), x, y + cut, width, height - cut, svg, format);
-  } else {
-    const cut = width * ratio;
-    layoutTiles(items.slice(0, count), x, y, cut, height, svg, format);
-    layoutTiles(items.slice(count), x + cut, y, width - cut, height, svg, format);
-  }
-}
-
 function drawTree(target, spec, format) {
-  const width = Math.max(230, target.clientWidth);
+  const width = Math.max(230, Math.floor(target.clientWidth));
   const height = width > 520 ? 330 : 285;
   const svg = newPlot(width, height, spec.description);
-  layoutTiles(spec.values.filter(item => item.share > 0).map((item, index) => ({ ...item, index })), 0, 0, width, height, svg, format);
+  const { tiles, adjusted } = treemapLayout(spec.values, width, height);
+  const legend = document.createElement("ul");
+  legend.className = "treemap-legend";
+  legend.setAttribute("aria-label", "트리맵 항목별 실제 비중");
+  for (const { item, index, x, y, width: w, height: h } of tiles) {
+    const share = `${format(item.share * 100)}%`;
+    const color = treeColors[index % treeColors.length];
+    const title = `${item.label} · ${item.value === null ? share : `${format(item.value)} · ${share}`}`;
+    if (w > 0 && h > 0) {
+      mark(svg, "rect", { x, y, width: w, height: h, fill: color, class: "plot-tile" }, title);
+      if (w >= 52 && h >= 36) {
+        svg.append(svgElement("text", { x: x + 7, y: y + 15, class: "plot-tile-label" }, labelWithin(item.label, w - 12)));
+        if (estimatedLabelWidth(share, 11) + 14 <= w) {
+          svg.append(svgElement("text", { x: x + 7, y: y + 29, class: "plot-tile-label" }, share));
+        }
+      }
+    }
+    const entry = document.createElement("li");
+    entry.title = title;
+    const swatch = document.createElement("span");
+    swatch.className = "treemap-swatch";
+    swatch.style.backgroundColor = color;
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "treemap-name";
+    name.textContent = item.label;
+    const shareLabel = document.createElement("strong");
+    shareLabel.textContent = share;
+    entry.append(swatch, name, shareLabel);
+    legend.append(entry);
+  }
   mountPlot(target, svg, width);
+  if (tiles.length) target.append(legend);
+  if (adjusted) {
+    const note = document.createElement("p");
+    note.className = "treemap-layout-note";
+    note.textContent = "작은 항목을 읽기 쉽게 오른쪽 면적을 넓혔어요. 실제 비중은 % 숫자로 확인해 주세요.";
+    target.append(note);
+  }
 }
 
 function markLine(svg, points, color) {

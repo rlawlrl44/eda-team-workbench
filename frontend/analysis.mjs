@@ -286,7 +286,7 @@ function groupedChart(data, rows, { kind, x, y, aggregation }) {
       }
       columns.push("전체 비중");
       formatRow = entry => [...row(entry), `${format(entry.share * 100)}%`];
-      messages.push("사각형의 면적은 전체에서 차지하는 비중을 나타내요. 0인 그룹도 표에서 볼 수 있어요.");
+      messages.push("항목별 실제 비중은 % 숫자로 표시해요. 0인 그룹도 표에서 볼 수 있어요.");
     }
   } else {
     result.caption = `막대그래프 · 열(X) ${x} · 행(Y) ${metric}`;

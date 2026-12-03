@@ -368,3 +368,10 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 .report-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .report-actions small { flex-basis: 100%; }
 @media (max-width: 560px) { .team-paths { grid-template-columns: minmax(0, 1fr); } }
+
+.treemap-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 5px 14px; list-style: none; margin: 10px 0 0; padding: 0; }
+.treemap-legend li { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: .81rem; }
+.treemap-swatch { display: inline-block; flex: 0 0 9px; height: 9px; border-radius: 2px; }
+.treemap-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.treemap-legend strong { flex: none; font-variant-numeric: tabular-nums; }
+.treemap-layout-note { margin: 8px 0 0; color: var(--muted); font-size: .81rem; }

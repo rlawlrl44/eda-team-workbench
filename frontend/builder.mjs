@@ -1,5 +1,5 @@
 import { accident, workers } from "./data.mjs";
-import { drawPlot } from "./plot.mjs";
+import { drawPlot } from "./plot.mjs?v=1.2.2";
 
 const pageSize = 12;
 
