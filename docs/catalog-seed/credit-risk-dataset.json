@@ -1,0 +1,79 @@
+{
+  "dataset": "Credit Risk Dataset",
+  "source": "https://www.kaggle.com/datasets/laotse/credit-risk-dataset",
+  "columns": [
+    {
+      "name": "person_age",
+      "meaning": "신청자의 나이",
+      "unit": "년",
+      "rule": "연령"
+    },
+    {
+      "name": "person_income",
+      "meaning": "신청자의 연간 소득",
+      "unit": "통화 단위는 원본 확인",
+      "rule": "연간"
+    },
+    {
+      "name": "person_home_ownership",
+      "meaning": "신청자 거주 주택의 소유 형태",
+      "unit": "—",
+      "rule": "RENT, OWN, MORTGAGE, OTHER"
+    },
+    {
+      "name": "person_emp_length",
+      "meaning": "신청자의 근속연수",
+      "unit": "년",
+      "rule": "고용 기간"
+    },
+    {
+      "name": "loan_intent",
+      "meaning": "대출 신청 목적",
+      "unit": "—",
+      "rule": "원본 범주값"
+    },
+    {
+      "name": "loan_grade",
+      "meaning": "대출 등급",
+      "unit": "—",
+      "rule": "등급 문자"
+    },
+    {
+      "name": "loan_amnt",
+      "meaning": "신청한 대출 금액",
+      "unit": "원본 통화 기준",
+      "rule": "신청액"
+    },
+    {
+      "name": "loan_int_rate",
+      "meaning": "대출 이자율",
+      "unit": "%",
+      "rule": "연 이자율"
+    },
+    {
+      "name": "loan_status",
+      "meaning": "해당 대출의 채무불이행 여부",
+      "unit": "—",
+      "rule": "0 = 채무불이행 아님, 1 = 채무불이행"
+    },
+    {
+      "name": "loan_percent_income",
+      "meaning": "연간 소득 대비 대출 신청액 비율",
+      "unit": "비율",
+      "rule": "대출액 ÷ 연간 소득"
+    },
+    {
+      "name": "cb_person_default_on_file",
+      "meaning": "신용정보에 기록된 과거 채무불이행 이력",
+      "unit": "—",
+      "rule": "Y = 이력 있음, N = 이력 없음"
+    },
+    {
+      "name": "cb_person_cred_hist_length",
+      "meaning": "신용정보상 신용 이력 기간",
+      "unit": "년",
+      "rule": "이력 기간"
+    }
+  ],
+  "note": "운영 사이트는 승인된 항목을 운영용 D1 데이터베이스에서 제공합니다. 이 파일은 저장소용 seed 문서이며 운영 DB와 자동 동기화되지 않습니다. Kaggle의 라이선스와 원본 정의를 확인한 뒤 운영 공개를 승인합니다."
+}
