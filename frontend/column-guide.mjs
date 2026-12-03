@@ -1,7 +1,7 @@
 import { loadColumnDictionary, browserTranslationAvailability, translationOptions } from "./local-column-dictionary.mjs?v=1";
 import { boundary } from "./format.mjs";
 
-const summaryHeadings = ["컬럼명", "예시", "자료형", "결측값", "고유값 수"];
+const summaryHeadings = ["컬럼명", "예시", "자료형", "결측값", "고유값 수", "최빈값 (빈도)"];
 const definitionHeadings = ["컬럼명", "의미", "단위", "관측 범위·기준"];
 const emptyDefinition = { meaning: "", unit: "", rule: "" };
 const accidentDefinitions = new Map([
@@ -363,7 +363,8 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
       const info = definition(name);
       const unique = format(profile.distinct) + (profile.distinctCapped ? " 이상" : "");
       const displayType = profile.type.startsWith("수치형") ? profile.type : (info.type ?? profile.type);
-      return [name, profile.values.join(", "), displayType, format(profile.missing), unique];
+      const mode = profile.modes?.length ? profile.modes.map(item => `${item.value} (${format(item.count)}회)`).join(", ") : "—";
+      return [name, profile.values.join(", "), displayType, format(profile.missing), unique, mode];
     });
     renderTable(get("column-guide-table"), summaryHeadings, rows, "현재 데이터 컬럼 요약");
     get("column-guide-count-note").hidden = !profiles.some(profile => profile.distinctCapped);
