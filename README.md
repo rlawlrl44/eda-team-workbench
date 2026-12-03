@@ -33,3 +33,7 @@ EDA 입문자가 데이터 분석을 각자 나눠 맡기 전에 같은 그래�
 ## 저작권
 
 Copyright © 2026 chelsea.xixi. All rights reserved. [저작권 안내](COPYRIGHT.md)
+
+### 영한 사전 데이터
+
+[출처 및 CC BY-SA 4.0 안내](frontend/dictionary/ATTRIBUTION.txt). 공개 [KOReader Dicts 영한 사전](https://danielgregorini.github.io/koreader-dicts/en/en-ko/) ZIP을 내려받아 `python scripts/build-column-dictionary.py <ZIP> frontend/dictionary`로 생성할 수 있습니다.

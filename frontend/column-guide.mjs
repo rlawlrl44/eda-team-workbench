@@ -1,3 +1,4 @@
+import { loadColumnDictionary, browserTranslationAvailability, translationOptions } from "./local-column-dictionary.mjs?v=1";
 import { boundary } from "./format.mjs";
 
 const summaryHeadings = ["컬럼명", "예시", "자료형", "결측값", "고유값 수"];
@@ -72,6 +73,16 @@ const koreanTerms = new Map([
   ["delivery", "배송"], ["channel", "채널"], ["source", "출처"], ["target", "대상"], ["label", "라벨"],
   ["method", "방식"], ["mode", "방식"], ["priority", "우선순위"], ["version", "버전"], ["rank", "순위"],
   ["description", "설명"], ["comment", "의견"], ["notes", "메모"], ["email", "이메일"], ["phone", "전화번호"],
+  ["household", "가구"], ["tenure", "재직 기간"], ["attrition", "이탈"], ["churn", "이탈"],
+  ["occupation", "직업"], ["department", "부서"], ["education", "교육"], ["salary", "급여"], ["wage", "임금"],
+  ["arrears", "연체"], ["delinquency", "연체"], ["interest", "이자"], ["claim", "청구"], ["premium", "보험료"],
+  ["policyholder", "보험 계약자"], ["beneficiary", "수익자"], ["deductible", "자기부담금"], ["coverage", "보장 범위"],
+  ["invoice", "청구서"], ["stock", "재고"], ["inventory", "재고"], ["warehouse", "창고"], ["supplier", "공급업체"],
+  ["wholesale", "도매"], ["retail", "소매"], ["shipment", "출하"], ["fulfillment", "주문 처리"], ["expenditure", "지출"],
+  ["engagement", "참여"], ["conversion", "전환"], ["impression", "노출"], ["visit", "방문"], ["session", "세션"],
+  ["weekday", "요일"], ["holiday", "휴일"], ["quarter", "분기"], ["fiscal", "회계"], ["weight", "무게"],
+  ["height", "높이"], ["width", "너비"], ["volume", "용량"], ["distance", "거리"], ["temperature", "온도"],
+  ["population", "인구"], ["density", "밀도"], ["country", "국가"], ["timezone", "시간대"], ["currency", "통화"],
   ["url", "웹 주소"], ["lat", "위도"], ["lon", "경도"], ["lng", "경도"], ["sku", "상품 관리 코드"],
 ]);
 const exactMeanings = new Map(Object.entries({
@@ -120,23 +131,28 @@ const phrases = new Map([
   ["date of birth", "생년월일"], ["in stock", "재고 보유"], ["at risk", "위험군"],
 ]);
 
-export function automaticDefinition(name) {
+export function automaticDefinition(name, dictionary) {
   const normalized = normalize(name);
   const exact = exactMeanings.get(normalized);
   if (exact) return { meaning: exact, unit: "해당 없음" };
+  const whole = dictionary?.get(normalized);
+  if (whole && normalized.includes(" ")) return { meaning: whole, unit: "해당 없음" };
   const words = normalized.match(/[a-z][a-z0-9]*|[가-힣]+|[0-9]+/g) ?? [];
   const translated = [];
   const unrecognized = [];
   for (let i = 0; i < words.length;) {
     let length = Math.min(3, words.length - i);
     while (length > 1) {
-      const phrase = phrases.get(words.slice(i, i + length).join(" "));
+      const key = words.slice(i, i + length).join(" ");
+      const phrase = phrases.get(key) ?? dictionary?.get(key);
       if (phrase) { translated.push(phrase); break; }
       length--;
     }
     if (length > 1) { i += length; continue; }
     const word = words[i++];
-    const single = koreanTerms.get(word) ?? (/^[a-z]+s$/.test(word) ? koreanTerms.get(word.slice(0, -1)) : null);
+    const root = word.endsWith("ies") ? word.slice(0, -3) + "y" : word.endsWith("s") ? word.slice(0, -1) : word;
+    const alternate = word.endsWith("es") ? word.slice(0, -2) : root;
+    const single = koreanTerms.get(word) ?? koreanTerms.get(root) ?? dictionary?.get(word) ?? dictionary?.get(root) ?? dictionary?.get(alternate);
     if (single) translated.push(single);
     else if (/[가-힣0-9]/.test(word) && !/^[a-z]/.test(word)) translated.push(word);
     else if (!["of", "the", "to", "by", "for", "at", "in", "per"].includes(word)) unrecognized.push(word);
@@ -147,6 +163,7 @@ export function automaticDefinition(name) {
     meaning: korean ? (unresolved ? `${korean} 관련 항목 · ‘${unresolved}’ 뜻은 확인 필요` : korean)
       : "컬럼 이름만으로 뜻을 확인하기 어려운 항목",
     unit: "해당 없음",
+    needsTranslation: unrecognized.length > 0 && /[a-z]{2,}/.test(normalized),
   };
 }
 
@@ -187,14 +204,28 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
   const unit = get("column-guide-unit");
   const rule = get("column-guide-rule");
   const saveStatus = get("column-guide-save-status");
+  const localTranslate = get("column-guide-local-translate");
+  const translateStatus = get("column-guide-translate-status");
   let dataset;
   let profiles;
   let request;
   let defaults = new Map();
   let overrides = new Map();
+  let dictionary;
+  let dictionaryJob;
+  let browserTranslator;
+  let browserJob;
+  let translationRun;
+  const nativeMeanings = new Map();
 
   function setDataset(source, saved = {}) {
     dataset = source;
+    dictionary = undefined;
+    dictionaryJob = undefined;
+    translationRun = undefined;
+    nativeMeanings.clear();
+    localTranslate.hidden = true;
+    updateStatus(translateStatus, "");
     profiles = undefined;
     request = undefined;
     defaults = source ? definitionsFor(source) : new Map();
@@ -215,7 +246,10 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
       if (definitions.open) paintDefinitions();
       fillEditor();
     }
-    if (panel.open) loadProfiles();
+    if (panel.open) {
+      loadProfiles();
+      if (definitions.open) refreshTranslations();
+    }
   }
 
   function getState() {
@@ -223,8 +257,105 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
   }
 
   function definition(name) {
-    return { ...emptyDefinition, ...automaticDefinition(name), ...defaults.get(name), ...overrides.get(name) };
+    const automatic = automaticDefinition(name, dictionary);
+    if (nativeMeanings.has(name) && automatic.needsTranslation) automatic.meaning = nativeMeanings.get(name);
+    return { ...emptyDefinition, ...automatic, ...defaults.get(name), ...overrides.get(name) };
   }
+
+  function unresolved() {
+    return dataset?.columns.filter(name => !defaults.get(name)?.meaning && !overrides.get(name)?.meaning &&
+      !nativeMeanings.has(name) && automaticDefinition(name, dictionary).needsTranslation) ?? [];
+  }
+
+  function repaintTranslated() {
+    if (definitions.open) paintDefinitions();
+    if (!editor.open || !editor.contains(document.activeElement)) fillEditor();
+  }
+
+  async function refreshTranslations() {
+    if (!dataset || translationRun) return;
+    const source = dataset;
+    const run = {};
+    translationRun = run;
+    try {
+      let names = unresolved();
+      if (!names.length) return;
+      if (!dictionary) {
+        updateStatus(translateStatus, "일반 영한 사전에서 새 컬럼 제목을 찾는 중이에요.");
+        dictionaryJob ??= loadColumnDictionary(names.map(normalize));
+        const found = await dictionaryJob;
+        if (dataset !== source || translationRun !== run) return;
+        dictionary = found;
+        repaintTranslated();
+        names = unresolved();
+      }
+      if (!names.length) {
+        updateStatus(translateStatus, "현재 파일의 한국어 뜻을 표시했어요.");
+        return;
+      }
+      const availability = browserTranslator ? "available" : await browserTranslationAvailability();
+      if (dataset !== source || translationRun !== run) return;
+      if (availability !== "available") {
+        localTranslate.hidden = !["downloadable","downloading"].includes(availability);
+        updateStatus(translateStatus, dictionary?.incomplete
+          ? "일반 사전을 일부 읽지 못했어요. 남은 뜻은 직접 편집할 수 있어요."
+          : localTranslate.hidden
+            ? "사전에도 없는 약어나 고유명사는 뜻을 직접 편집할 수 있어요."
+            : "사전에 없는 표현은 이 기기의 번역 기능으로 더 찾아볼 수 있어요.");
+        return;
+      }
+      const instance = browserTranslator ?? await (browserJob ??= globalThis.Translator.create(translationOptions).finally(() => { browserJob = undefined; }));
+      browserTranslator = instance;
+      if (dataset !== source || translationRun !== run) return;
+      localTranslate.hidden = true;
+      updateStatus(translateStatus, "사전에 없는 컬럼 제목을 이 기기에서 번역 중이에요.");
+      const queue = names.slice(0, 150);
+      for (let i = 0; i < queue.length; i += 4) {
+        const translated = await Promise.all(queue.slice(i, i + 4).map(async name => {
+          const input = normalize(name).slice(0, 160);
+          if (!/[a-z]{2,}/.test(input)) return [name, ""];
+          try { return [name, (await instance.translate(input)).trim()]; }
+          catch { return [name, ""]; }
+        }));
+        if (dataset !== source || translationRun !== run) return;
+        for (const [name, value] of translated) {
+          if (/[가-힣]/.test(value) && value.length <= 240 && value !== normalize(name)) nativeMeanings.set(name, value);
+        }
+        repaintTranslated();
+      }
+      updateStatus(translateStatus, unresolved().length
+        ? "추가 번역을 반영했어요. 아직 뜻이 없는 약어나 고유명사는 직접 편집할 수 있어요."
+        : "현재 파일의 한국어 뜻을 표시했어요.");
+    } catch {
+      if (dataset === source && translationRun === run) updateStatus(translateStatus, "기기 내 번역을 실행하지 못했어요. 사전 결과는 그대로 볼 수 있어요.");
+    } finally {
+      if (translationRun === run) translationRun = undefined;
+    }
+  }
+
+  localTranslate.addEventListener("click", async () => {
+    if (!globalThis.Translator || browserJob || browserTranslator) return;
+    localTranslate.disabled = true;
+    updateStatus(translateStatus, "브라우저에서 한국어 번역을 준비하고 있어요.");
+    try {
+      browserJob = globalThis.Translator.create({
+        ...translationOptions,
+        monitor(monitor) {
+          monitor.addEventListener("downloadprogress", event => {
+            updateStatus(translateStatus, `기기 내 번역 준비 중: ${Math.round(event.loaded * 100)}%`);
+          });
+        },
+      });
+      browserTranslator = await browserJob;
+      localTranslate.hidden = true;
+    } catch {
+      updateStatus(translateStatus, "기기 내 번역을 준비하지 못했어요.", true);
+    } finally {
+      browserJob = undefined;
+      localTranslate.disabled = false;
+    }
+    if (browserTranslator) refreshTranslations();
+  });
 
   function paintSummary() {
     const rows = dataset.columns.map((name, index) => {
@@ -275,11 +406,17 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
   }
 
   panel.addEventListener("toggle", () => {
-    if (panel.open) loadProfiles();
+    if (panel.open) {
+      loadProfiles();
+      if (definitions.open) refreshTranslations();
+    }
     onChange();
   });
   definitions.addEventListener("toggle", () => {
-    if (definitions.open && dataset) paintDefinitions();
+    if (definitions.open && dataset) {
+      paintDefinitions();
+      if (panel.open) refreshTranslations();
+    }
     if (dataset && panel.open) onChange();
   });
   column.addEventListener("change", fillEditor);

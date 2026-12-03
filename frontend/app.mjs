@@ -5,7 +5,7 @@ import { exampleDataset, startCsv } from "./dataset.mjs?v=1.2.1";
 import { format } from "./format.mjs";
 import { setupChartBuilder } from "./builder.mjs";
 import { setupDataQuality } from "./quality-view.mjs?v=1.2.1";
-import { setupColumnGuide } from "./column-guide.mjs?v=1.2.3";
+import { setupColumnGuide } from "./column-guide.mjs?v=1.2.4";
 import { readWorkspace, writeWorkspace } from "./workspace.mjs";
 
 const get = id => document.getElementById(id);

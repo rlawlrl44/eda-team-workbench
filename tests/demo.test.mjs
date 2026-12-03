@@ -38,9 +38,15 @@ test("Worker 예시: 공개 설명만 읽을 수 있고 데이터 쓰기는 없�
 
 test("프런트엔드 모듈에는 서버 요청이 없음", () => {
   const dir = new URL("../frontend/", import.meta.url);
-  for (const name of readdirSync(dir)) {
+  for (const name of readdirSync(dir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.parentPath.endsWith("/dictionary") ? `dictionary/${entry.name}` : entry.name)) {
     const contents = readFileSync(new URL(name, dir), "utf8");
-    assert.doesNotMatch(contents, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/i);
+    if (/^dictionary\/en-ko-[a-z]+\.mjs$/.test(name)) {
+      const match = contents.match(/^\/\/[^\n]*\nexport default (\{[^\n]+\});\n$/);
+      assert.ok(match, "dictionary assets must not contain executable instructions");
+      assert.ok(Object.values(JSON.parse(match[1])).every(value => typeof value === "string"));
+    } else {
+      assert.doesNotMatch(contents, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/i);
+    }
   }
 });
 
