@@ -234,6 +234,8 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
     overrides = new Map(Object.entries(saved.definitions ?? {}));
     results.hidden = true;
     get("column-guide-table").replaceChildren();
+    get("mode-table").replaceChildren();
+    if (get("duplicate-rows").open) loadProfiles();
     get("column-definition-table").replaceChildren();
     get("column-guide-count-note").hidden = true;
     definitions.open = !!source && saved.definitionsOpen !== false;
@@ -371,7 +373,7 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
     const modeRows = dataset.columns.flatMap((name, index) => {
       const modes = profiles[index].modes ?? [];
       const validCount = dataset.rowCount - profiles[index].missing;
-      return modes.map(mode => [name, mode.value, format(mode.count), `${(mode.count / validCount * 100).toFixed(1)}%`]);
+      return modes.filter(mode => mode.count > 1).map(mode => [name, mode.value, format(mode.count), `${(mode.count / validCount * 100).toFixed(1)}%`]);
     });
     const table = get("mode-table");
     if (modeRows.length) renderTable(table, modeHeadings, modeRows, "컬럼별 최빈값, 출현 횟수와 비율");
@@ -414,6 +416,9 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
     }
   }
 
+  get("duplicate-rows").addEventListener("toggle", event => {
+    if (event.currentTarget.open) loadProfiles();
+  });
   panel.addEventListener("toggle", () => {
     if (panel.open) {
       loadProfiles();
