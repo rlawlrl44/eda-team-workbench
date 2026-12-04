@@ -1,7 +1,7 @@
 import { analyze } from "./analysis.mjs";
 import { numericColumns, sampleData } from "./data.mjs";
 import { findDuplicateGroups, findQualityRows, inspectDuplicates, inspectQuality } from "./quality.mjs?v=1.2.1";
-import { profileColumns } from "./column-profile.mjs";
+import { profileColumns } from "./column-profile.mjs?v=1.4.5";
 
 export function exampleDataset() {
   const data = { ...sampleData, numeric: numericColumns(sampleData) };
@@ -36,7 +36,7 @@ function cancelled() {
 }
 
 export function startCsv(file, onProgress) {
-  const worker = new Worker(new URL("./dataset-worker.mjs?v=1.2.1", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./dataset-worker.mjs?v=1.4.5", import.meta.url), { type: "module" });
   const pending = new Map();
   let sequence = 0;
   let closed = false;
