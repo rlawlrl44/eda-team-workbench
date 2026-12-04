@@ -1,11 +1,11 @@
 import { buildEdaReport, downloadReportDocx, printReportPdf } from "./report.mjs?v=1.2.1";
 import { xlsxToCsv } from "./xlsx.mjs?v=1.2.1";
 import { accident, workplaces, workers } from "./data.mjs";
-import { exampleDataset, startCsv } from "./dataset.mjs?v=1.2.1";
+import { exampleDataset, startCsv } from "./dataset.mjs?v=1.4.5";
 import { format } from "./format.mjs";
 import { setupChartBuilder } from "./builder.mjs";
 import { setupDataQuality } from "./quality-view.mjs?v=1.2.1";
-import { setupColumnGuide } from "./column-guide.mjs?v=1.2.4";
+import { setupColumnGuide } from "./column-guide.mjs?v=1.4.5";
 import { readWorkspace, writeWorkspace } from "./workspace.mjs";
 
 const get = id => document.getElementById(id);
