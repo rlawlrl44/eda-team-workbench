@@ -100,7 +100,7 @@ export function profileColumns(data) {
       : stat.numeric ? (stat.integers ? "수치형 (정수)" : "수치형 (소수 포함)")
       : date ? "날짜 형식"
       : stat.distinct && distinct <= categoryLimit ? "범주형" : "문자형";
-    let highestFrequency = 0;
+    let highestFrequency = 2;
     const modes = [];
     for (const [key, count] of stat.frequencies) {
       if (count > highestFrequency) { highestFrequency = count; modes.length = 0; }
