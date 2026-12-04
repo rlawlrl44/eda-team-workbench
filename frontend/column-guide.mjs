@@ -2,7 +2,7 @@ import { loadColumnDictionary, browserTranslationAvailability, translationOption
 import { boundary } from "./format.mjs";
 
 const summaryHeadings = ["컬럼명", "예시", "자료형", "결측값", "고유값 수"];
-const modeHeadings = ["컬럼명", "최빈값", "출현 횟수"];
+const modeHeadings = ["컬럼명", "최빈값", "출현 횟수", "빈도(비율)"];
 const definitionHeadings = ["컬럼명", "의미", "단위", "관측 범위·기준"];
 const emptyDefinition = { meaning: "", unit: "", rule: "" };
 const accidentDefinitions = new Map([
@@ -368,9 +368,14 @@ export function setupColumnGuide({ get, format, updateStatus, setOptions, render
     });
     renderTable(get("column-guide-table"), summaryHeadings, rows, "현재 데이터 컬럼 요약");
     get("column-guide-count-note").hidden = !profiles.some(profile => profile.distinctCapped);
-    const modeRows = dataset.columns.flatMap((name, index) =>
-      (profiles[index].modes ?? []).map(mode => [name, mode.value, format(mode.count)]));
-    renderTable(get("mode-table"), modeHeadings, modeRows, "컬럼별 최빈값과 출현 횟수");
+    const modeRows = dataset.columns.flatMap((name, index) => {
+      const modes = profiles[index].modes ?? [];
+      const validCount = dataset.rowCount - profiles[index].missing;
+      return modes.map(mode => [name, mode.value, format(mode.count), `${(mode.count / validCount * 100).toFixed(1)}%`]);
+    });
+    const table = get("mode-table");
+    if (modeRows.length) renderTable(table, modeHeadings, modeRows, "컬럼별 최빈값, 출현 횟수와 비율");
+    else table.replaceChildren(Object.assign(document.createElement("p"), { textContent: "두 번 이상 나타난 최빈값이 없어요." }));
   }
 
   function paintDefinitions() {
