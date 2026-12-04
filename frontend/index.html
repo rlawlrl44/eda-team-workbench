@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>같이 보는 데이터 | EDA 작업대</title>
   <link rel="stylesheet" href="style.css?v=1.2.1">
-  <script type="module" src="app.mjs?v=1.2.4"></script>
+  <script type="module" src="app.mjs?v=1.4.5"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -89,7 +89,6 @@
           <div class="table-scroll" id="column-guide-table"></div>
           <p>예시는 결측을 뺀 서로 다른 값 최대 3개예요. 결측값은 빈칸과 결측 표기를 합쳐 세어요.</p>
           <p id="column-guide-count-note" hidden>고유값 수의 ‘이상’은 확인된 최소 개수예요.</p>
-          <p>최빈값은 결측 표기를 제외하고 가장 자주 나타난 값이에요. 동률이면 해당 값이 모두 표시돼요.</p>
           <details class="column-guide-editor" id="column-guide-definitions">
             <summary>의미·단위·기준 보기</summary>
             <p>영어 컬럼명은 브라우저의 영한 사전으로 풀이해요. <a href="./dictionary/ATTRIBUTION.txt" target="_blank" rel="noreferrer">사전 출처·라이선스</a></p>
@@ -161,6 +160,9 @@
             <button type="button" class="text-button" id="duplicate-next">다음 결과</button>
           </div>
         </div>
+        <h3>컬럼별 최빈값</h3>
+        <p>두 번 이상 나타난 최빈값을 표시해요. 비율은 결측값을 제외하고 계산하며 동률이면 각 값을 따로 보여줘요.</p>
+        <div class="table-scroll" id="mode-table"></div>
       </details>
     </section>
 
@@ -347,7 +349,7 @@
         <button type="button" class="text-button" id="example-button">예시 데이터 불러오기</button>
       </details>
     </section>
-    <footer><span>분석 파일은 서버에 보내지 않아요. 팀 탐색 노트는 텍스트 파일로 내보낼 수 있어요.</span><span>v1.2.1 · © 2026 chelsea.xixi. All rights reserved.</span></footer>
+    <footer><span>분석 파일은 서버에 보내지 않아요. 팀 탐색 노트는 텍스트 파일로 내보낼 수 있어요.</span><span>v1.4.5 · © 2026 chelsea.xixi. All rights reserved.</span></footer>
   </main>
 </body>
 </html>
