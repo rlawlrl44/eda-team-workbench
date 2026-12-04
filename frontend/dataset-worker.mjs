@@ -1,7 +1,7 @@
 import { analyze } from "./analysis.mjs";
 import { openCsv } from "./csv.mjs";
 import { findDuplicateGroups, findQualityRows, inspectDuplicates, inspectQuality } from "./quality.mjs?v=1.2.1";
-import { profileColumns } from "./column-profile.mjs";
+import { profileColumns } from "./column-profile.mjs?v=1.4.5";
 
 let dataset;
 let activeTable;
